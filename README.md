@@ -1,0 +1,41 @@
+# Island Survival
+
+A kid-friendly 3D survival and building game that runs in the browser. You wake up in a sunny clearing on a tropical island, gather what the island gives you, and build a cozy hut to sleep in.
+
+Everything is in one file, `index.html`. It uses [three.js r128](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js) from cdnjs and the Baloo 2 font from Google Fonts.
+
+## Play
+
+Open `index.html` in a browser, or turn on GitHub Pages for this repo (Settings → Pages → deploy from the `main` branch) and open the page link.
+
+**Phone:** drag on the left side of the screen to walk, drag on the right side to look around.
+**Computer:** W A S D or the arrow keys to walk, drag with the mouse to look, scroll to zoom.
+
+| Key | Action |
+| --- | --- |
+| E or Space | Main action (pick up, shake tree, bonk, give, cook, eat) or Place |
+| F | Take back a built thing |
+| H | Hold or put away a stick |
+| B | Bag |
+| C | Build |
+| L | Lie down or get up |
+| R or Q | Turn while placing |
+| Esc | Close a panel or stop placing |
+
+Progress saves automatically in the browser.
+
+## What's on the island
+
+- **Gathering:** sticks, leaves, stones, flowers, seashells, cloth, coconuts from palm trees, berries from bushes and crabs on the beach. Everything goes into a 16-space bag.
+- **Building:** Leaf Bed, Posts, Stick Frame, Leaf Roof, Cloth Roof, Stick Wall, Stone Block (stack up to 5 high, joins onto posts), Campfire, Stone Ring, Leaf Canopy, Torch, Stool, Table, Flag, Flower Garden and Sandcastle.
+- **Huts:** stand 4 posts in a square, add a Stick Frame, then a Leaf or Cloth Roof.
+- **Food:** berries, coconut meat (break a coconut with a stone), Berry Salad (1 coconut shell + 5 berries), and Crab on a Stick that you cook at a campfire. Food can be held, eaten or given to someone.
+- **Fire:** campfires are hot to walk into. Strong wind blows from the north and blows a campfire away unless a stone or stick wall stands on its north side, or it has a Stone Ring. Rain puts fires out unless they are under a hut roof or a Leaf Canopy. Stand within the warm circle (2.5 stick lengths) to dry off.
+- **Weather and night:** a day and night cycle, dark beaches at night, bats, random rain that makes you wet and cold, and gusts of wind.
+- **Wolf:** from day 4 a wolf may come. Hold a stick and bonk it 3 times to chase it off, or feed it to make it a friend. Wolves stay away from fire.
+- **Kai:** a friendly islander who wanders near the clearing. Say hi, or give Kai food.
+- **Girl or boy:** pick your character on the title screen.
+
+## Online play
+
+The host / join lobby uses the live "room" feature that Claude artifact pages provide. It only works when the game is opened as a Claude artifact by people it is shared with. Opened from GitHub Pages or a local file, the game plays single-player and the title screen says online play isn't available.
