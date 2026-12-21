@@ -117,6 +117,7 @@ h2,h3,p{margin:0}
 .mk{background:#5bb53a;color:#fff;border-radius:14px;padding:0 18px;min-height:46px;font-weight:800;box-shadow:0 3px 0 #3d8a22}
 .mk:disabled{background:#cbbf9f;box-shadow:none}
 .gh{background:var(--chip);border-radius:14px;padding:0 16px;min-height:46px;font-weight:800}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px}.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:14px;background:var(--chip);font-weight:800;font-size:16px}.tabs button.on{background:var(--coral);color:#fff;box-shadow:0 3px 0 #b8432b}
 .hut{background:#dff3c9;border-radius:14px;padding:8px 12px;font-size:14px;font-weight:600;margin-bottom:6px}
 .rec{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #ead9b0}
 .rec>img{width:58px;height:58px;background:var(--chip);border-radius:14px}
@@ -138,7 +139,10 @@ h2,h3,p{margin:0}
 </section>
 <section id="buildP" class="sheet hide" aria-label="Build">
   <div class="sh"><div><h2>Build</h2><p class="sub">Make things from what's in your bag</p></div><button class="x" data-close aria-label="Close">×</button></div>
-  <p class="hut"><b>Build a hut:</b> make 4 Posts and stand them in a square, add a Stick Frame on top, then a Leaf Roof or Cloth Roof.</p>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="shelter" class="on">Shelter</button><button role="tab" data-tab="fire">Fire</button><button role="tab" data-tab="food">Food</button><button role="tab" data-tab="home">Home</button>
+  </div>
+  <p class="hut" id="hutTip"><b>Easy hut:</b> make a free <b>Hut Plan</b> to lay a green outline, then make 4 Posts, 3 Stick Walls, a Stick Frame and a Leaf Roof and add them to the outline.</p>
   <div id="recs"></div>
 </section>
 <section id="menuP" class="sheet hide" aria-label="Menu">
@@ -331,6 +335,7 @@ const ITEMS={
     mk:()=>{const g=new T.Group();[[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]].forEach(([x,z])=>g.add(P(M(Cyl(.05,.06,1.9,5),'#7a4b22'),x,.95,z)));
       g.add(P(M(new T.ConeGeometry(1.3,.6,4,1),'#5f9e35'),0,2.15,0,0,PI/4,0));
       for(let i=0;i<8;i++){const a=i/8*TAU,m=M(Sph(.3,6,4),i%2?'#78b843':'#4f9a2c');m.scale.set(1,.25,.7);m.position.set(Math.cos(a)*.9,1.86,Math.sin(a)*.9);m.rotation.y=-a;g.add(m)}return g}},
+  plan:{n:'Hut Plan',kind:'plan',max:1,d:'A green outline of a hut to fill in with parts.',mk:()=>hutModel(0)},
   wall:{n:'Stick Wall',kind:'wall',max:10,d:'A fence of sticks. Snaps between post spots. Wolves can\'t get through!',
     mk:()=>{const g=new T.Group();for(let i=0;i<10;i++){const x=-1.35+i*.3,h=1.7+(i%3)*.12;g.add(P(M(Cyl(.1,.11,h,5),i%2?'#8a5a2b':'#7a4b22'),x,h/2,0));g.add(P(M(new T.ConeGeometry(.1,.22,5),'#a5713b'),x,h+.1,0))}
       [.5,1.3].forEach(y=>g.add(P(M(Cyl(.05,.05,3,5),'#5b3716'),0,y,.1,0,0,PI/2)));return g}},
@@ -354,10 +359,17 @@ const ITEMS={
       g.add(P(M(Cyl(.25,.3,.9,6),s),0,.55,0));g.add(P(M(new T.ConeGeometry(.2,.32,8),'#ffbfcc'),0,1.12,0));return g}}
 };
 const RECIPES=[
+  ['plan',{},{n:'Hut Plan',d:'Free! Lays a green outline of a whole hut. Add 4 Posts, 3 Stick Walls, a Stick Frame and a Leaf Roof to finish it.'}],
   ['bed',{stick:4,leaf:6}],['post',{stick:2}],['frame',{stick:4}],['leafroof',{stick:3,leaf:8}],['clothroof',{stick:2,cloth:3}],['wall',{stick:6}],
   ['campfire',{stick:4}],['ring',{stone:8}],['crabstick',{crab:1,stick:1}],['cmeat',{coconut:1},{tool:'stone',gives:['cmeat','cshell','cshell'],n:'Break a Coconut',d:'Crack it with a stone (you keep the stone). Gives coconut meat and 2 shells.'}],['salad',{cshell:1,berries:5}],['torch',{stick:2,leaf:2}],['stool',{stick:3}],['table',{stick:6,stone:1}],
   ['flag',{stick:2,cloth:1}],['garden',{flower:4,stone:2}],['castle',{shell:3}],['block',{stone:3}],['canopy',{stick:4,leaf:4}]
 ];
+function hutModel(d){const g=new T.Group();
+  for(const[x,z]of[[0,0],[3,0],[0,3],[3,3]])g.add(P(ITEMS.post.mk(),x,0,z));
+  for(const e of hutEdges(0,0,d)){const w=wallPos(e),m=ITEMS.wall.mk();m.position.set(w.x,0,w.z);m.rotation.y=w.rot;g.add(m)}
+  g.add(P(ITEMS.frame.mk(),1.5,0,1.5));g.add(P(ITEMS.leafroof.mk(),1.5,0,1.5));return g}
+// the 4 sides of cell (i,j): 0 south, 1 west, 2 north, 3 east. d is the open door side.
+function hutEdges(i,j,d){return[`h:${i},${j+1}`,`v:${i},${j}`,`h:${i},${j}`,`v:${i+1},${j}`].filter((e,k)=>k!==d)}
 const isFire=t=>t==='campfire'||t==='stonefire';
 
 /* ---------- icons (rendered from the 3D models) ---------- */
@@ -366,7 +378,7 @@ const icons={};
   const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0x998866,.95));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(3,5,4);s.add(dl);
   const cam=new T.PerspectiveCamera(30,1,.01,100);
   const shot=(m,dir,k)=>{s.add(m);const sp=new T.Box3().setFromObject(m).getBoundingSphere(new T.Sphere());cam.position.copy(sp.center).addScaledVector(dir,sp.radius/Math.sin(15*PI/180)*1.02);cam.lookAt(sp.center);r.render(s,cam);icons[k]=r.domElement.toDataURL();s.remove(m)};
-  const d1=new T.Vector3(.55,.75,.7).normalize();for(const k in ITEMS)shot(ITEMS[k].mk(),d1,k);
+  const d1=new T.Vector3(.55,.75,.7).normalize();const d3=new T.Vector3(.8,.5,1).normalize();for(const k in ITEMS)shot(ITEMS[k].mk(),k==='plan'?d3:d1,k);
   r.setSize(160,160);const d2=new T.Vector3(.35,.2,1).normalize();['girl','boy'].forEach(g=>shot(makeKid(g).pose,d2,g));
   r.dispose();})();
 $('imgGirl').src=icons.girl;$('imgBoy').src=icons.boy;
@@ -558,7 +570,32 @@ function wallPos(k){const[t,r]=k.split(':'),[i,j]=r.split(',').map(Number);retur
 function addWall(k){const w=wallPos(k),m=ITEMS.wall.mk();m.position.set(w.x,0,w.z);m.rotation.y=w.rot;scene.add(m);const cs=[];
   for(let n=0;n<6;n++){const off=-1.25+n*.5,c={x:w.x+(w.rot?0:off),z:w.z+(w.rot?off:0),r:.28};colliders.push(c);cs.push(c)}walls.set(k,{mesh:m,cs,x:w.x,z:w.z})}
 function removeWall(k){const w=walls.get(k);scene.remove(w.mesh);w.cs.forEach(c=>colliders.splice(colliders.indexOf(c),1));walls.delete(k)}
-function clearBuilds(){builds.slice().forEach(removeFree);for(const c of[...blocks.values()])while(blocks.has(c.bx+','+c.bz))removeBlock(c.bx,c.bz);[...walls.keys()].forEach(removeWall);for(const p of posts.values()){scene.remove(p.mesh);const k=colliders.indexOf(p.c);if(k>=0)colliders.splice(k,1)}
+const plans=new Map();
+const planMat=new T.MeshBasicMaterial({color:0x5dff6a,transparent:true,opacity:.22,depthWrite:false}),planLine=new T.LineBasicMaterial({color:0x3dff55,transparent:true,opacity:.9});
+function outline(obj){obj.traverse(o=>{if(o.isMesh){o.material=planMat;const l=new T.LineSegments(new T.EdgesGeometry(o.geometry,25),planLine);o.add(l)}});return obj}
+function addPlan(i,j,d){const k=key(i,j);if(plans.has(k))return;const g=new T.Group(),parts=[];
+  for(const[ci,cj]of[[i,j],[i+1,j],[i,j+1],[i+1,j+1]]){const m=outline(ITEMS.post.mk());m.position.set(ci*GRID,0,cj*GRID);g.add(m);parts.push({t:'post',m,x:ci*GRID,z:cj*GRID,has:()=>posts.has(key(ci,cj)),op:{t:'post',i:ci,j:cj}})}
+  for(const e of hutEdges(i,j,d)){const w=wallPos(e),m=outline(ITEMS.wall.mk());m.position.set(w.x,0,w.z);m.rotation.y=w.rot;g.add(m);
+    const[ty,r]=e.split(':'),[a,b]=r.split(',').map(Number),ends=ty==='h'?[key(a,b),key(a+1,b)]:[key(a,b),key(a,b+1)];
+    parts.push({t:'wall',m,x:w.x,z:w.z,ends,has:()=>walls.has(e),op:{t:'wall',wk:e}})}
+  const cx=(i+.5)*GRID,cz=(j+.5)*GRID,fm=outline(ITEMS.frame.mk()),rm=outline(ITEMS.leafroof.mk());fm.position.set(cx,0,cz);rm.position.set(cx,0,cz);g.add(fm,rm);
+  parts.push({t:'frame',m:fm,x:cx,z:cz,has:()=>frames.has(k),op:{t:'frame',i,j}});
+  parts.push({t:'roof',m:rm,x:cx,z:cz,has:()=>roofs.has(k),op:{t:'leafroof',i,j}});
+  scene.add(g);plans.set(k,{i,j,d,g,parts,cx,cz})}
+function removePlan(k){const pl=plans.get(k);if(!pl)return;scene.remove(pl.g);plans.delete(k)}
+const planList=()=>[...plans.values()].map(p=>p.i+','+p.j+','+p.d);
+function loadPlans(list){(Array.isArray(list)?list:[]).forEach(e=>{if(typeof e==='string'&&/^-?\d{1,4},-?\d{1,4},[0-3]$/.test(e)){const[i,j,d]=e.split(',').map(Number);addPlan(i,j,d)}})}
+function partReady(pl,q){if(q.t==='post')return true;if(q.t==='wall')return q.ends.every(e=>posts.has(e));
+  if(q.t==='frame')return pl.parts.every(r=>r.t!=='post'||r.has());return frames.has(key(pl.i,pl.j))}
+function partItem(q){return q.t==='roof'?(count('leafroof')?'leafroof':count('clothroof')?'clothroof':'leafroof'):q.t}
+function updatePlans(){for(const[k,pl]of plans){let done=0;for(const q of pl.parts){const h=q.has();q.m.visible=!h;if(h)done++}pl.done=done;
+    if(done===pl.parts.length&&!(net&&net.role==='guest')){removePlan(k);if(net)worldRev++;sfx.build();setTimeout(()=>beep(880,.2,'sine',.12,1.5),150);toast('Your hut is finished! Put a bed inside.');save()}}
+  planMat.opacity=.16+.1*Math.sin(elapsed*4)}
+function buildPart(pl,q){const it=partItem(q);if(!count(it)){sfx.nope();return}removeItem(it,1);
+  const op=Object.assign({k:'place'},q.op);if(q.t==='roof')op.t=it;edit(op);
+  swingT=.35;sfx.build();burst(q.x,q.t==='post'||q.t==='wall'?1:2.4,q.z,['#7dff7a','#fff3c4','#a5713b'],12);
+  const left=pl.parts.filter(r=>!r.has()).length;toast(left?`${ITEMS[it].n} added! ${left} part${left>1?'s':''} to go.`:'Last piece!');save()}
+function clearBuilds(){[...plans.keys()].forEach(removePlan);builds.slice().forEach(removeFree);for(const c of[...blocks.values()])while(blocks.has(c.bx+','+c.bz))removeBlock(c.bx,c.bz);[...walls.keys()].forEach(removeWall);for(const p of posts.values()){scene.remove(p.mesh);const k=colliders.indexOf(p.c);if(k>=0)colliders.splice(k,1)}
   for(const f of frames.values())scene.remove(f.mesh);for(const r of roofs.values())scene.remove(r.mesh);posts.clear();frames.clear();roofs.clear()}
 
 /* ---------- bag ---------- */
@@ -574,7 +611,7 @@ function giveMany(list){const backup=bag.map(s=>s&&{...s});for(const t of list){
 let time=.05,day=1,energy=100,slept=false,dayF=1,isNight=false,playing=false,lying=null,placing=null,elapsed=0,fainting=false,hasSave=false;
 let yaw=.5,pitch=.5,dist=8;
 function getState(){return{v:1,seed,day,t:time,energy,wet:Math.round(wet),slept,gender,wolfGone,wolfTame:!!(wolf&&wolf.tame),px:player.position.x,pz:player.position.z,bag:bag.map(s=>s&&{t:s.t,c:s.c}),
-  builds:builds.map(b=>({type:b.type,x:b.x,z:b.z,rot:b.rot})),posts:[...posts.keys()],frames:[...frames.keys()],roofs:[...roofs].map(([k,v])=>[k,v.type]),walls:[...walls.keys()],blocks:blockList()}}
+  builds:builds.map(b=>({type:b.type,x:b.x,z:b.z,rot:b.rot})),posts:[...posts.keys()],frames:[...frames.keys()],roofs:[...roofs].map(([k,v])=>[k,v.type]),walls:[...walls.keys()],blocks:blockList(),plans:planList()}}
 function save(){if(!gender||(net&&net.role==='guest'))return;try{localStorage.setItem(SAVE,JSON.stringify(getState()))}catch(e){}}
 function loadLocal(){try{return JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){return null}}
 function applyState(st){
@@ -587,7 +624,7 @@ function applyState(st){
     (st.bag||[]).forEach((s,i)=>{if(i<16&&s&&ITEMS[s.t]&&s.c>0)bag[i]={t:s.t,c:Math.min(s.c,ITEMS[s.t].max)}});
     const ij=k=>k.split(',').map(Number);
     (st.posts||[]).forEach(k=>addPost(...ij(k)));(st.frames||[]).forEach(k=>addFrame(...ij(k)));(st.roofs||[]).forEach(([k,t])=>ITEMS[t]&&addRoof(...ij(k),t));
-    loadBlocks(st.blocks);
+    loadBlocks(st.blocks);loadPlans(st.plans);
     (st.walls||[]).forEach(k=>/^[hv]:-?\d+,-?\d+$/.test(k)&&addWall(k));
     (st.builds||[]).forEach(b=>ITEMS[b.type]&&addFree(b.type,b.x,b.z,b.rot||0));
     player.position.set(+st.px||0,0,+st.pz||0);
@@ -623,9 +660,13 @@ function renderBag(){
     ${it.kind==='raw'||it.kind==='food'?'<button class="gh" data-a="drop">Drop one</button>':''}</div></div>`:`<p class="tip">Tap something in your bag to see what you can do with it.</p>`;
   $('bagUse').textContent=`${bag.filter(Boolean).length} of ${bag.length} spaces used`;
 }
-function renderBuild(){
-  $('recs').innerHTML=RECIPES.map(([t,need,o={}],i)=>{const ok=canCraft(i);
-    return `<div class="rec"><img src="${icons[t]}" alt=""><div><h3>${o.n||ITEMS[t].n}</h3><p>${o.d||ITEMS[t].d}</p><div class="need">${Object.entries(need).map(([k,n])=>`<span class="${count(k)>=n?'':'no'}" title="${ITEMS[k].n}"><img src="${icons[k]}" alt="${ITEMS[k].n}">${Math.min(count(k),n)}/${n}</span>`).join('')}${o.tool?`<span class="${count(o.tool)?'':'no'}" title="Tool, you keep it"><img src="${icons[o.tool]}" alt="${ITEMS[o.tool].n}">tool</span>`:''}</div></div><button class="mk" data-r="${i}" ${ok?'':'disabled'}>${o.tool?'Break':'Make'}</button></div>`}).join('');
+let buildTab='shelter';
+const CAT={plan:'shelter',post:'shelter',wall:'shelter',frame:'shelter',leafroof:'shelter',clothroof:'shelter',block:'shelter',
+  campfire:'fire',ring:'fire',canopy:'fire',torch:'fire',crabstick:'food',cmeat:'food',salad:'food',bed:'home',stool:'home',table:'home',flag:'home',garden:'home',castle:'home'};
+function renderBuild(){document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===buildTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  $('hutTip').classList.toggle('hide',buildTab!=='shelter');
+  $('recs').innerHTML=RECIPES.map(([t,need,o={}],i)=>{if((CAT[t]||'home')!==buildTab)return'';const ok=canCraft(i);
+    return `<div class="rec"><img src="${icons[t]}" alt=""><div><h3>${o.n||ITEMS[t].n}</h3><p>${o.d||ITEMS[t].d}</p><div class="need">${Object.entries(need).map(([k,n])=>`<span class="${count(k)>=n?'':'no'}" title="${ITEMS[k].n}"><img src="${icons[k]}" alt="${ITEMS[k].n}">${Math.min(count(k),n)}/${n}</span>`).join('')}${o.tool?`<span class="${count(o.tool)?'':'no'}" title="Tool, you keep it"><img src="${icons[o.tool]}" alt="${ITEMS[o.tool].n}">tool</span>`:''}</div></div><button class="mk" data-r="${i}" ${ok?'':'disabled'}>${o.tool?'Break':t==='plan'?'Place':'Make'}</button></div>`}).join('');
 }
 function refresh(){$('bagN').textContent=bag.reduce((a,s)=>a+(s?s.c:0),0);if(held&&!count(held))setHeld(null);if(!$('bagP').classList.contains('hide'))renderBag();if(!$('buildP').classList.contains('hide'))renderBuild()}
 function openPanel(id){['bagP','buildP','menuP'].forEach(p=>$(p).classList.toggle('hide',p!==id));if(id==='bagP')renderBag();if(id==='buildP')renderBuild();sfx.open()}
@@ -648,6 +689,8 @@ function doAction(){
   case 'give':giveFood(o);break;
   case 'cook':startCook(o);break;
   case 'eat':eat(held);break;
+  case 'part':buildPart(o.pl,o.q);break;
+  case 'needpart':buildTab='shelter';openPanel('buildP');toast('Make a '+ITEMS[o].n+' first, then add it to the hut.');break;
   case 'brk':craft(RECIPES.findIndex(r=>r[0]==='cmeat'));break;
   }
 }
@@ -666,13 +709,14 @@ function giveFood(r){const t=held;if(!t||!count(t))return;
 function flyGift(t,from,to,done){const m=ITEMS[t].mk();m.scale.setScalar(.85);m.position.copy(from);scene.add(m);flights.push({m,from,to,t:0,dur:.65,done})}
 function doTake(){if(!takeT)return;const t=takeT;let list,op;
   if(t.kind==='free'){list=ITEMS[t.b.type].back||[t.b.type];op={k:'take',kind:'free',ty:t.b.type,x:t.b.x,z:t.b.z}}
+  else if(t.kind==='plan'){list=[];op={k:'take',kind:'plan',i:t.i,j:t.j}}
   else if(t.kind==='block'){list=['block'];op={k:'take',kind:'block',bx:t.bx,bz:t.bz}}
   else if(t.kind==='wall'){list=['wall'];op={k:'take',kind:'wall',wk:t.k}}
   else if(t.kind==='roof'){list=[roofs.get(key(t.i,t.j)).type];op={k:'take',kind:'roof',i:t.i,j:t.j}}
   else if(t.kind==='frame'){list=['frame'];op={k:'take',kind:'frame',i:t.i,j:t.j}}
   else{list=['post'];for(const[di,dj]of[[-1,-1],[0,-1],[-1,0],[0,0]]){const k=key(t.i+di,t.j+dj);if(frames.has(k)){list.push('frame');if(roofs.has(k))list.push(roofs.get(k).type)}}op={k:'take',kind:'post',i:t.i,j:t.j}}
   if(!giveMany(list))return toast('Your bag is full!');
-  edit(op);sfx.pick();toast('Put back in your bag');save()}
+  edit(op);sfx.pick();toast(t.kind==='plan'?'Hut Plan removed':'Put back in your bag');save()}
 const fin=v=>Number.isFinite(+v)?+v:0,ik=v=>Math.round(fin(v));
 function edit(op){if(net&&net.role==='guest')sendAct(op);else{applyOp(op,null);if(net)worldRev++}}
 function applyOp(op,from){
@@ -683,6 +727,7 @@ function applyOp(op,from){
       if(onLand(x,z,.5))addFree(op.t,x,z,fin(op.rot))}
     else if(k==='post'){if(!posts.has(key(ik(op.i),ik(op.j))))addPost(ik(op.i),ik(op.j))}
     else if(k==='frame'){if(!frames.has(key(ik(op.i),ik(op.j))))addFrame(ik(op.i),ik(op.j))}
+    else if(k==='plan'){const d=ik(op.d);if(d>=0&&d<4)addPlan(ik(op.i),ik(op.j),d)}
     else if(k==='block'){const bx=ik(op.bx),bz=ik(op.bz);if(Math.abs(bx)<200&&Math.abs(bz)<200)addBlock(bx,bz)}
     else if(k==='wall'){if(typeof op.wk==='string'&&/^[hv]:-?\d{1,4},-?\d{1,4}$/.test(op.wk)&&!walls.has(op.wk))addWall(op.wk)}
     else if(k==='roof'){if(!roofs.has(key(ik(op.i),ik(op.j))))addRoof(ik(op.i),ik(op.j),op.t)}
@@ -691,6 +736,7 @@ function applyOp(op,from){
     if(op.kind==='free'){const b=builds.find(b=>b.type===op.ty&&dist2(b.x,b.z,fin(op.x),fin(op.z))<.2);if(b)removeFree(b)}
     else if(op.kind==='wall'){if(walls.has(op.wk))removeWall(op.wk)}
     else if(op.kind==='block')removeBlock(ik(op.bx),ik(op.bz));
+    else if(op.kind==='plan')removePlan(key(ik(op.i),ik(op.j)));
     else if(op.kind==='roof'){const k=key(ik(op.i),ik(op.j));if(roofs.has(k)){scene.remove(roofs.get(k).mesh);roofs.delete(k)}}
     else if(op.kind==='frame'){const k=key(ik(op.i),ik(op.j));if(frames.has(k)){scene.remove(frames.get(k).mesh);frames.delete(k)}}
     else if(op.kind==='post'){const i=ik(op.i),j=ik(op.j),p=posts.get(key(i,j));if(!p)return;
@@ -705,6 +751,7 @@ function applyOp(op,from){
   }}
 function canCraft(i){const[,need,o={}]=RECIPES[i];return Object.entries(need).every(([k,n])=>count(k)>=n)&&(!o.tool||count(o.tool)>0)}
 function craft(i){const[t,need,o={}]=RECIPES[i];if(!canCraft(i))return;
+  if(t==='plan'){closePanels();startPlace('plan');return}
   const backup=bag.map(s=>s&&{...s});Object.entries(need).forEach(([k,n])=>removeItem(k,n));
   if(!giveMany(o.gives||[t])){bag=backup;refresh();sfx.nope();return toast('No space in your bag!')}
   closePanels();
@@ -779,6 +826,16 @@ function updatePlace(){const p=placing,k=ITEMS[p.type].kind,px=player.position.x
   else if(k==='post'){p.i=Math.round(fx/GRID);p.j=Math.round(fz/GRID);const x=p.i*GRID,z=p.j*GRID;p.ghost.position.set(x,0,z);
     if(posts.has(key(p.i,p.j)))hint='There is already a post here';else if(!onLand(x,z,1.2))hint='Too close to the water';else if(!freeSpot(x,z,.3))hint='A tree or rock is in the way';
     else{ok=true;hint='Posts snap into place. Make a square of 4!'}}
+  else if(k==='plan'){const i=Math.floor(fx/GRID),j=Math.floor(fz/GRID),cx=(i+.5)*GRID,cz=(j+.5)*GRID,dx=px-cx,dz=pz-cz;
+    const auto=Math.abs(dx)>Math.abs(dz)?(dx>0?3:1):(dz>0?0:2),d=(auto+(p.turns||0))%4;p.i=i;p.j=j;p.d=d;
+    if(p.gd!==d){scene.remove(p.ghost);p.ghost=hutModel(d);scene.add(p.ghost);p.gd=d;p.ok=null}
+    p.ghost.position.set(i*GRID,0,j*GRID);
+    const corners=[[i,j],[i+1,j],[i,j+1],[i+1,j+1]];
+    if(plans.has(key(i,j)))hint='There is already a hut plan here';else if(roofs.has(key(i,j)))hint='A hut is already here';
+    else if(!corners.every(([a,b])=>onLand(a*GRID,b*GRID,1.2)))hint='Too close to the water';
+    else if(!corners.every(([a,b])=>posts.has(key(a,b))||freeSpot(a*GRID,b*GRID,.3)))hint='A tree or rock is in the way';
+    else if(!hutEdges(i,j,d).every(e=>{const w=wallPos(e);return walls.has(e)||wallClear(w.x,w.z,w.rot)}))hint='Something is in the way of a wall';
+    else{ok=true;hint='The open side is the door. Tap Turn to move it.'}}
   else if(k==='block'){for(const dd of[1.5,2.3]){p.bx=Math.round(px+Math.sin(ry)*dd);p.bz=Math.round(pz+Math.cos(ry)*dd);if(Math.hypot(px-p.bx,pz-p.bz)>=.95)break}
     p.onPost=null;for(const q of posts.values()){if(Math.abs(q.c.x-p.bx)<=1&&Math.abs(q.c.z-p.bz)<=1&&!blocks.has(q.c.x+','+q.c.z)&&Math.hypot(px-q.c.x,pz-q.c.z)>=.95){p.bx=q.c.x;p.bz=q.c.z;p.onPost=q;break}}
     const c=blocks.get(p.bx+','+p.bz),h=c?c.ms.length:0;
@@ -798,9 +855,10 @@ function updatePlace(){const p=placing,k=ITEMS[p.type].kind,px=player.position.x
   if(ok!==p.ok){p.ok=ok;setGhost(ok);$('placeB').disabled=!ok}
   if($('placeHint').textContent!==hint)$('placeHint').textContent=hint}
 function doPlace(){const p=placing;if(!p||!p.ok){sfx.nope();return}const k=ITEMS[p.type].kind;
+  if(k==='plan'){edit({k:'place',t:'plan',i:p.i,j:p.j,d:p.d});sfx.build();toast('Hut Plan placed! Make the parts in Build, then add them to the green outline.');save();endPlace();return}
   removeItem(p.type,1);
-  edit({k:'place',t:p.type,x:p.x,z:p.z,rot:p.rot,i:p.i,j:p.j,wk:p.wk,bx:p.bx,bz:p.bz,m:p.merge?[p.merge.x,p.merge.z]:null});
-  if(k==='roof')toast('Your hut has a roof! Put a bed inside.');if(p.merge&&net&&net.role==='guest')toast('Stone Campfire!');
+  edit({k:'place',t:p.type,x:p.x,z:p.z,rot:p.rot,i:p.i,j:p.j,d:p.d,wk:p.wk,bx:p.bx,bz:p.bz,m:p.merge?[p.merge.x,p.merge.z]:null});
+  if(k==='roof')toast('Your hut has a roof! Put a bed inside.');if(k==='plan')toast('Hut Plan placed! Make the parts in Build, then add them to the green outline.');if(p.merge&&net&&net.role==='guest')toast('Stone Campfire!');
   sfx.build();save();
   if(count(p.type)>0){p.ok=null;updatePlace()}else endPlace()}
 
@@ -830,19 +888,20 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(!playing)return;keys[e.code]=true;if(e.repeat)return;
   const c=e.code;if(c==='KeyE'||c==='Space'){e.preventDefault();placing?doPlace():doAction()}else if(c==='KeyF')doTake();else if(c==='KeyH')toggleHold();
   else if(c==='KeyB')$('bagP').classList.contains('hide')?openPanel('bagP'):closePanels();else if(c==='KeyC')$('buildP').classList.contains('hide')?openPanel('buildP'):closePanels();
-  else if(c==='KeyL')lieDown();else if((c==='KeyR'||c==='KeyQ')&&placing){placing.rot+=PI/4}else if(c==='Enter'&&placing)doPlace();else if(c==='Escape'){placing?endPlace():closePanels()}});
+  else if(c==='KeyL')lieDown();else if((c==='KeyR'||c==='KeyQ')&&placing){placing.rot+=PI/4;placing.turns=(placing.turns||0)+1}else if(c==='Enter'&&placing)doPlace();else if(c==='Escape'){placing?endPlace():closePanels()}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 $('act').onclick=doAction;$('take').onclick=doTake;$('lieB').onclick=lieDown;$('stickB').onclick=toggleHold;
 $('bagB').onclick=()=>{sel=-1;openPanel('bagP')};$('buildB').onclick=()=>openPanel('buildP');$('menuB').onclick=()=>openPanel('menuP');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanels);
-$('turnB').onclick=()=>{if(placing){placing.rot+=PI/4;sfx.open()}};$('placeB').onclick=doPlace;$('cancelB').onclick=endPlace;
+$('turnB').onclick=()=>{if(placing){placing.rot+=PI/4;placing.turns=(placing.turns||0)+1;sfx.open()}};$('placeB').onclick=doPlace;$('cancelB').onclick=endPlace;
 $('slots').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;sel=bag[i]?(sel===i?-1:i):-1;renderBag()};
 $('det').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!bag[sel])return;const t=bag[sel].t,a=b.dataset.a;
   if(a==='eat')eat(t);else if(a==='drop')dropOne(t);else if(a==='place')startPlace(t);
   else if(a==='hold'){if(held===t)setHeld(null);else{setHeld(t);closePanels();toast('Holding '+ITEMS[t].n+(ITEMS[t].kind==='food'?'. Walk up to a friend or the wolf to give it!':''));return}}
   if(!bag[sel])sel=-1;if(!$('bagP').classList.contains('hide'))renderBag()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){buildTab=b.dataset.tab;renderBuild();sfx.open()}};
 $('recs').onclick=e=>{const b=e.target.closest('[data-r]');if(b)craft(+b.dataset.r)};
 $('soundB').onclick=()=>{soundOn=!soundOn;$('soundB').textContent='Sound: '+(soundOn?'on':'off')};
 $('charB').onclick=()=>{setKid(gender==='girl'?'boy':'girl');save()};
@@ -873,7 +932,7 @@ function updateGoal(){let g;
   if(wolf&&!wolf.tame&&!wolf.flee)g='<b>A wolf!</b> Hold a stick and bonk it 3 times, or give it food';
   else if(!(count('stick')>=5||builds.length||posts.size))g=`Goal: pick up <b>5 sticks</b> (${count('stick')}/5)`;
   else if(!builds.some(b=>b.type==='bed'))g='Goal: open <b>Build</b> and make a <b>Leaf Bed</b>';
-  else if(!roofs.size)g='Goal: build a <b>hut</b> with 4 posts, a frame and a roof';
+  else if(!roofs.size)g=plans.size?'Goal: add parts to your <b>Hut Plan</b> outline':'Goal: open <b>Build</b> and place a free <b>Hut Plan</b>';
   else if(!slept)g='Goal: <b>sleep in your bed</b> when night comes';
   else if(!builds.some(b=>b.type==='stonefire'))g='Goal: make a <b>Stone Campfire</b> (campfire + stone ring)';
   else if(!walls.size&&!(net&&net.role==='guest'))g='Goal: build a <b>Stick Wall</b> to keep wolves out';
@@ -926,7 +985,7 @@ function update(dt){
   const enEl=$('en');enEl.style.width=energy.toFixed(1)+'%';enEl.classList.toggle('low',energy<20);
 
   time+=dt/360;if(time>=1){time-=1;day++}
-  updateWind(dt);updateWeather(dt);palmDrops(dt);rainFires(dt);
+  updatePlans();updateWind(dt);updateWeather(dt);palmDrops(dt);rainFires(dt);
   if(net&&net.role==='guest'){if(wolf)mirrorWolf(dt)}
   else{if(!wolf&&day>=4&&wolfGone<day){wolfWait+=dt;if(wolfWait>20){wolfWait=0;spawnWolf(false);updateGoal()}}
     if(wolf)updateWolf(dt)}
@@ -950,6 +1009,11 @@ function update(dt){
     else if(held==='coconut'&&count('stone')&&!target)target={kind:'brk',lab:'Break coconut'};
     else if(held==='crabstick'&&!cooking&&nearFire(pp.x,pp.z,2.4)){const f=nearFire(pp.x,pp.z,2.4);target={kind:'cook',o:f,x:f.x,z:f.z,lab:'Cook crab'}}
     else if(!target){if(held==='stick')target={kind:'swing',lab:'Swing stick'};else if(food)target={kind:'eat',lab:ITEMS[held].raw?'Raw! Find a fire':'Eat '+ITEMS[held].n}}
+    if(!target||target.kind==='item'||target.kind==='swing'||target.kind==='eat'){let best=null,bd=1.8;for(const pl of plans.values()){const d=Math.hypot(Math.max(0,Math.abs(pp.x-pl.cx)-1.5),Math.max(0,Math.abs(pp.z-pl.cz)-1.5));if(d<bd&&pl.done<pl.parts.length){bd=d;best=pl}}
+      if(best&&!(held==='stick'&&wolf&&!wolf.tame&&!wolf.flee)){const ready=best.parts.filter(q=>!q.has()&&partReady(best,q)),have=ready.filter(q=>count(partItem(q))>0);
+        if(have.length){let q=have[0],qd=1e9;for(const r of have){const d=dist2(r.x,r.z,pp.x,pp.z);if(d<qd){qd=d;q=r}}
+          target={kind:'part',o:{pl:best,q},x:q.x,z:q.z,lab:`Add ${ITEMS[partItem(q)].n} (${best.done+1}/${best.parts.length})`}}
+        else if(ready.length&&(!target||target.kind!=='item'))target={kind:'needpart',o:partItem(ready[0]),x:best.cx,z:best.cz,lab:`Hut needs a ${ITEMS[partItem(ready[0])].n}`}}}
     if(cooking)target={kind:'none',lab:'Cooking... '+Math.round(Math.min(1,cooking.t/COOKT)*100)+'%'};
     let bd2=1.9;for(const b of builds){const d=dist2(b.x,b.z,pp.x,pp.z);if(d<bd2){bd2=d;takeT={kind:'free',b,n:ITEMS[b.type].n}}}
     if(!takeT){let bd3=1.5;for(const c of blocks.values()){const d=dist2(c.bx,c.bz,pp.x,pp.z);if(d<bd3){bd3=d;takeT={kind:'block',bx:c.bx,bz:c.bz,n:'Stone Block'}}}}
@@ -957,10 +1021,11 @@ function update(dt){
     if(!takeT){const ci=Math.floor(pp.x/GRID),cj=Math.floor(pp.z/GRID),k=key(ci,cj);
       if(roofs.has(k))takeT={kind:'roof',i:ci,j:cj,n:ITEMS[roofs.get(k).type].n};else if(frames.has(k))takeT={kind:'frame',i:ci,j:cj,n:'Stick Frame'};
       else{let pd=1.3;for(const p of posts.values()){const d=dist2(p.c.x,p.c.z,pp.x,pp.z);if(d<pd){pd=d;takeT={kind:'post',i:p.i,j:p.j,n:'Post'}}}}}
+    if(!takeT){const pl=plans.get(key(Math.floor(pp.x/GRID),Math.floor(pp.z/GRID)));if(pl)takeT={kind:'plan',i:pl.i,j:pl.j,n:'Hut Plan',lab:'Remove Hut Plan'}}
   }
   const at=target?(target.lab||(target.kind==='item'?'Pick up '+ITEMS[target.o.type].n:target.kind==='crab'?'Catch crab':target.kind==='bush'?'Pick berries':'Shake tree')):'';
   actText=setBtn($('act'),at,actText);
-  takeText=setBtn($('take'),takeT?'Take back '+takeT.n:'',takeText);
+  takeText=setBtn($('take'),takeT?(takeT.lab||'Take back '+takeT.n):'',takeText);
   const lt=lying?'Get up':nearBed()?'Lie in bed':'Lie down';if(lt!==lieText){lieText=lt;$('lieB').textContent=lt}
   if(target&&target.x!==undefined){hl.visible=true;hl.position.set(target.x,.1,target.z);const s=target.kind==='tree'?target.o.r+.9:target.kind==='bush'?1.7:target.kind==='item'||target.kind==='crab'?1:1.4;hl.scale.setScalar(s*(1+Math.sin(elapsed*6)*.06))}else hl.visible=false;
   if(placing)updatePlace();
@@ -1095,7 +1160,7 @@ function cleanName(s){return String(s||'').replace(/[^\p{L}\p{N} _.'-]/gu,'').sl
 const shownName=s=>cleanName(s)||'Player';
 function myPeer(){const r=net&&net.room;if(!r)return null;const me=r.peers().find(p=>p.sameTab);return me?me.peer:null}
 function sendAct(a){if(!net)return;a.s=++actSeq;myActs.push(a);if(myActs.length>8)myActs.shift();pushPresence(true)}
-function worldState(){const w={s:seed,r:worldRev,b:builds.map(b=>[b.type,+b.x.toFixed(2),+b.z.toFixed(2),+(+b.rot).toFixed(2)]),p:[...posts.keys()],f:[...frames.keys()],rf:[...roofs].map(([k,v])=>[k,v.type]),wl:[...walls.keys()],bl:blockList()};
+function worldState(){const w={s:seed,r:worldRev,b:builds.map(b=>[b.type,+b.x.toFixed(2),+b.z.toFixed(2),+(+b.rot).toFixed(2)]),p:[...posts.keys()],f:[...frames.keys()],rf:[...roofs].map(([k,v])=>[k,v.type]),wl:[...walls.keys()],bl:blockList(),pl:planList()};
   while(JSON.stringify(w).length>3000&&(w.b.length||w.bl.length))w.b.length?w.b.pop():w.bl.pop();return w}
 function mePres(){const pp=player.position,m={x:+pp.x.toFixed(2),z:+pp.z.toFixed(2),r:+player.rotation.y.toFixed(2),y:+pp.y.toFixed(2),ly:lying?1:0,g:gender,h:held||'',nm:shownName(myName),sw:swingN,e:eatA?eatA.type:'',wt:Math.round(wet)};
   if(net.role==='host'){m.tm=[day,+time.toFixed(4)];m.rn=raining?1:0;m.gu=[gustN,+gustDir.toFixed(2)];if(wolf)m.wo=[+wolf.x.toFixed(2),+wolf.z.toFixed(2),+wolf.ry.toFixed(2),(wolf.tame?1:0)|(wolf.flee?2:0),+wolf.jawV.toFixed(2),+wolf.flinch.toFixed(2)]}
@@ -1131,7 +1196,7 @@ function applyHostWorld(w,first){const ij=k=>k.split(',').map(Number),okKey=k=>t
   const bedWas=lying&&lying.bed;clearBuilds();
   (Array.isArray(w.p)?w.p:[]).forEach(k=>okKey(k)&&addPost(...ij(k)));(Array.isArray(w.f)?w.f:[]).forEach(k=>okKey(k)&&addFrame(...ij(k)));
   (Array.isArray(w.rf)?w.rf:[]).forEach(a=>Array.isArray(a)&&okKey(a[0])&&ITEMS[a[1]]&&ITEMS[a[1]].kind==='roof'&&addRoof(...ij(a[0]),a[1]));
-  loadBlocks(w.bl);
+  loadBlocks(w.bl);loadPlans(w.pl);
   (Array.isArray(w.wl)?w.wl:[]).forEach(k=>typeof k==='string'&&/^[hv]:-?\d{1,4},-?\d{1,4}$/.test(k)&&addWall(k));
   (Array.isArray(w.b)?w.b:[]).forEach(a=>Array.isArray(a)&&ITEMS[a[0]]&&ITEMS[a[0]].kind==='free'&&addFree(a[0],fin(a[1]),fin(a[2]),fin(a[3])));
   if(bedWas&&lying){const nb=builds.find(b=>b.type==='bed'&&dist2(b.x,b.z,bedWas.x,bedWas.z)<.2);lying.bed=nb||null}}
