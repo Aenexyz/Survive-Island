@@ -24,6 +24,8 @@ Open `index.html` in a browser, or turn on GitHub Pages for this repo (Settings 
 
 Progress saves automatically in the browser.
 
+**Home screen:** on the GitHub Pages link, use Share → Add to Home Screen (iPhone) or Add to home screen / Install app (Android) to get the island icon. It opens full screen like an app.
+
 ## What's on the island
 
 - **Gathering:** sticks, leaves, stones, flowers, seashells, cloth, coconuts from palm trees, berries from bushes and crabs on the beach. Everything goes into a 16-space bag.
