@@ -35,7 +35,6 @@ Progress saves automatically in the browser.
 - **Fire:** campfires are hot to walk into. Strong wind blows from the north and blows a campfire away unless a stone or stick wall stands on its north side, or it has a Stone Ring. Rain puts fires out unless they are under a hut roof or a Leaf Canopy. Stand within the warm circle (2.5 stick lengths) to dry off.
 - **Weather and night:** a day and night cycle, dark beaches at night, bats, random rain that makes you wet and cold, and gusts of wind.
 - **Wolf:** from day 4 a wolf may come. Hold a stick and bonk it 3 times to chase it off, or feed it to make it a friend. Wolves stay away from fire.
-- **Kai:** a friendly islander who wanders near the clearing. Say hi, or give Kai food.
 - **Girl or boy:** pick your character on the title screen.
 
 ## Online play

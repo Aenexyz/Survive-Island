@@ -456,7 +456,7 @@ let gender=null,pose=null,limbs=null,held=null,heldMesh=null;
 const blob=P(new T.Mesh(new T.CircleGeometry(.45,16),new T.MeshBasicMaterial({color:0,transparent:true,opacity:.2,depthWrite:false})),0,.08,0,-PI/2);player.add(blob);
 const hl=P(new T.Mesh(new T.RingGeometry(.6,.8,28),new T.MeshBasicMaterial({color:0xffe14a,transparent:true,opacity:.85,depthWrite:false})),0,.1,0,-PI/2);hl.visible=false;scene.add(hl);
 function setKid(g){gender=g;if(pose)player.remove(pose);const k=makeKid(g);pose=k.pose;limbs=k.L;myWetM=wettable(pose);player.add(pose);if(lying)pose.rotation.x=-PI/2;setHeld(held);
-  $('charB').textContent='Switch to '+(g==='girl'?'boy':'girl');makeBuddy()}
+  $('charB').textContent='Switch to '+(g==='girl'?'boy':'girl')}
 function heldMeshFor(t){const m=ITEMS[t].mk();if(t==='stick'||t==='crabstick'||t==='cookedcrab'){m.rotation.set(-.15,-PI/2,0);m.position.set(0,-.55,.42)}else{m.position.set(0,-.72,.1);m.scale.setScalar(.85)}return m}
 function setHeld(t){if(heldMesh&&heldMesh.parent)heldMesh.parent.remove(heldMesh);heldMesh=null;held=t&&count(t)>0?t:null;
   if(held&&limbs){const m=heldMeshFor(held);limbs.ar.add(m);heldMesh=m}
@@ -479,25 +479,6 @@ function updateWet(dt){const pp=player.position,fire=builds.find(b=>isFire(b.typ
   if(cold){chatT-=dt;if(chatT<=0){chatT=rnd(3,6);for(let i=0;i<3;i++)setTimeout(()=>beep(1700,.03,'square',.03,.8),i*70)}}
   paintWet(myWetM,wet/100);
   const w=$('wetW');if(wet>.5){w.classList.remove('hide');$('wetB').style.width=wet.toFixed(1)+'%';$('wetT').textContent=wet>45?'Cold! Find a fire':'Damp'}else w.classList.add('hide')}
-/* ---------- buddy (Kai) ---------- */
-let buddy=null;
-function makeBuddy(){const pos=buddy?[buddy.x,buddy.z]:[4,3];if(buddy)scene.remove(buddy.g);
-  const k=makeKid(gender==='girl'?'boy':'girl','#3fb37a'),g=G(k.pose),lab=label('Kai');lab.position.y=2.3;g.add(lab);scene.add(g);
-  buddy={g,L:k.L,x:pos[0],z:pos[1],tx:pos[0],tz:pos[1],idle:2,ry:0,jump:0,wave:0,ph:0,walk:0};g.position.set(pos[0],0,pos[1])}
-const KAI_HI=['Kai: Hi! Nice hat!','Kai: Hello! Want to build a hut together?','Kai: Hey! I love berries. Just saying!','Kai: Watch out for wolves after day 3!'];
-const KAI_THANKS=['Kai: Yum! Thank you!','Kai: Wow, for me? You\'re the best!','Kai: Mmm, so tasty!'];
-function updateBuddy(dt){const b=buddy,pp=player.position,dx=pp.x-b.x,dz=pp.z-b.z,d=Math.hypot(dx,dz);let moving=false;
-  if(d<4.5){b.ry=Math.atan2(dx,dz)}
-  else if(b.idle>0)b.idle-=dt;
-  else{const tx=b.tx-b.x,tz=b.tz-b.z,td=Math.hypot(tx,tz);b.walk+=dt;
-    if(td<.4||b.walk>9){b.idle=rnd(2,6);b.walk=0;const a=Math.random()*TAU,r=Math.random()*20;b.tx=Math.cos(a)*r;b.tz=Math.sin(a)*r}
-    else{b.x+=tx/td*1.8*dt;b.z+=tz/td*1.8*dt;b.ry=Math.atan2(tx,tz);moving=true}}
-  pushOut(b,.32);if(d<.8&&d>.01){b.x-=dx/d*(.8-d);b.z-=dz/d*(.8-d)}
-  b.ph=moving?b.ph+dt*9:b.ph*.85;const s=Math.sin(b.ph)*.6;b.L.ll.rotation.x=s;b.L.lr.rotation.x=-s;b.L.al.rotation.x=-s;b.L.ar.rotation.x=s;b.L.ar.rotation.z=0;
-  if(b.wave>0){b.wave-=dt;b.L.ar.rotation.x=-2.7;b.L.ar.rotation.z=Math.sin(elapsed*14)*.35}
-  let y=0;if(b.jump>0){b.jump-=dt;y=Math.sin((1-b.jump/.7)*PI)*.6}
-  b.g.position.set(b.x,y,b.z);let df=b.ry-b.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));b.g.rotation.y+=df*Math.min(1,dt*8)}
-
 /* ---------- wolf ---------- */
 let wolf=null,wolfGone=0,wolfWait=0;
 function makeWolf(){const g=new T.Group(),c='#8d939c',lt='#dde1e6',legs=[];
@@ -612,7 +593,6 @@ function applyState(st){
     player.position.set(+st.px||0,0,+st.pz||0);
   }else{day=1;time=.05;energy=100;slept=false;wolfGone=0;wet=0;player.position.set(0,0,0)}
   player.rotation.y=0;yaw=.5;lying=null;if(pose){pose.rotation.x=0;pose.position.set(0,0,0)}blob.visible=true;
-  buddy&&(buddy.x=4,buddy.z=3,buddy.tx=4,buddy.tz=3);
   setHeld(null);
   if(st&&st.wolfTame)spawnWolf(true);
   refresh();
@@ -669,24 +649,20 @@ function doAction(){
   case 'cook':startCook(o);break;
   case 'eat':eat(held);break;
   case 'brk':craft(RECIPES.findIndex(r=>r[0]==='cmeat'));break;
-  case 'hi':buddy.wave=1.2;swingT=0;giveT=.8;toast(KAI_HI[Math.floor(Math.random()*KAI_HI.length)]);beep(700,.1,'sine',.1,1.3);break;
   }
 }
 function swing(){if(held!=='stick'||swingT>0)return;swingT=.35;sfx.swish();
   swingN++;const w=wolf;if(!w||w.flee||w.tame)return;const pp=player.position;if(dist2(w.x,w.z,pp.x,pp.z)>2.6)return;
   edit({k:'bonk',x:pp.x,z:pp.z});if(net&&net.role==='guest'){sfx.yelp();burst(w.x,1.3,w.z,['#ffe14a','#ffffff'],10);w.flinch=.55;toast('Bonk!')}}
 function giveFood(r){const t=held;if(!t||!count(t))return;
-  if(ITEMS[t].raw&&r==='kai'){toast('Kai: Eww, it\'s raw! Can you cook it first?');return}
-  let rp=null;if(r!=='kai'&&r!=='wolf'){rp=remotes.get(r.peer);if(!rp)return}if(r==='wolf'&&!wolf)return;
+  let rp=null;if(r!=='wolf'){rp=remotes.get(r.peer);if(!rp)return}if(r==='wolf'&&!wolf)return;
   removeItem(t,1);giveT=.6;sfx.give();
   const from=new T.Vector3();(heldMesh||limbs.ar).getWorldPosition(from);
   if(rp){sendAct({k:'gift',to:r.peer,t});toast('You gave '+rp.nm+' '+ITEMS[t].n+'!');return flyGift(t,from,new T.Vector3(rp.x,1.4,rp.z),()=>hearts(rp.x,2,rp.z,4))}
   if(r==='wolf'&&net)sendAct({k:'gift',to:'wolf',t});
-  const to=r==='kai'?new T.Vector3(buddy.x,1.4,buddy.z):new T.Vector3(wolf.x,1,wolf.z);
+  const to=new T.Vector3(wolf.x,1,wolf.z);
   flyGift(t,from,to,()=>{
-    if(r==='kai'){if(buddy){buddy.jump=.7;hearts(buddy.x,2,buddy.z,5);toast(KAI_THANKS[Math.floor(Math.random()*KAI_THANKS.length)]);
-      if(Math.random()<.45){const gift=['shell','flower','stone','coconut'][Math.floor(Math.random()*4)];setTimeout(()=>{if(addItem(gift)){sfx.pick();toast('Kai gave you a '+ITEMS[gift].n+'!')}},1300)}}}
-    else if(wolf){hearts(wolf.x,1.6,wolf.z,6);if(!net||net.role==='host')edit({k:'feed'})}})}
+    if(wolf){hearts(wolf.x,1.6,wolf.z,6);if(!net||net.role==='host')edit({k:'feed'})}})}
 function flyGift(t,from,to,done){const m=ITEMS[t].mk();m.scale.setScalar(.85);m.position.copy(from);scene.add(m);flights.push({m,from,to,t:0,dur:.65,done})}
 function doTake(){if(!takeT)return;const t=takeT;let list,op;
   if(t.kind==='free'){list=ITEMS[t.b.type].back||[t.b.type];op={k:'take',kind:'free',ty:t.b.type,x:t.b.x,z:t.b.z}}
@@ -865,7 +841,7 @@ $('turnB').onclick=()=>{if(placing){placing.rot+=PI/4;sfx.open()}};$('placeB').o
 $('slots').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;sel=bag[i]?(sel===i?-1:i):-1;renderBag()};
 $('det').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!bag[sel])return;const t=bag[sel].t,a=b.dataset.a;
   if(a==='eat')eat(t);else if(a==='drop')dropOne(t);else if(a==='place')startPlace(t);
-  else if(a==='hold'){if(held===t)setHeld(null);else{setHeld(t);closePanels();toast('Holding '+ITEMS[t].n+(ITEMS[t].kind==='food'?'. Walk up to Kai or the wolf to give it!':''));return}}
+  else if(a==='hold'){if(held===t)setHeld(null);else{setHeld(t);closePanels();toast('Holding '+ITEMS[t].n+(ITEMS[t].kind==='food'?'. Walk up to a friend or the wolf to give it!':''));return}}
   if(!bag[sel])sel=-1;if(!$('bagP').classList.contains('hide'))renderBag()};
 $('recs').onclick=e=>{const b=e.target.closest('[data-r]');if(b)craft(+b.dataset.r)};
 $('soundB').onclick=()=>{soundOn=!soundOn;$('soundB').textContent='Sound: '+(soundOn?'on':'off')};
@@ -902,7 +878,7 @@ function updateGoal(){let g;
   else if(!builds.some(b=>b.type==='stonefire'))g='Goal: make a <b>Stone Campfire</b> (campfire + stone ring)';
   else if(!walls.size&&!(net&&net.role==='guest'))g='Goal: build a <b>Stick Wall</b> to keep wolves out';
   else if(day<4)g=`Goal: get ready! A wolf comes on <b>day 4</b>`;
-  else g='You are a real islander! Cook crabs and feed Kai.';
+  else g='You are a real islander! Cook crabs and keep your fire going.';
   if(g!==goalText){goalText=g;$('goal').innerHTML=g}}
 
 /* ---------- update ---------- */
@@ -951,7 +927,6 @@ function update(dt){
 
   time+=dt/360;if(time>=1){time-=1;day++}
   updateWind(dt);updateWeather(dt);palmDrops(dt);rainFires(dt);
-  if(buddy){buddy.g.visible=!net;if(!net)updateBuddy(dt)}
   if(net&&net.role==='guest'){if(wolf)mirrorWolf(dt)}
   else{if(!wolf&&day>=4&&wolfGone<day){wolfWait+=dt;if(wolfWait>20){wolfWait=0;spawnWolf(false);updateGoal()}}
     if(wolf)updateWolf(dt)}
@@ -967,15 +942,14 @@ function update(dt){
     for(const b of bushes)if(b.ready)consider(b,b.x,b.z,2.2,'bush');
     for(const t of trees)if(t.cd<=0)consider(t,t.x,t.z,t.r+1.7,'tree');
     const food=held&&ITEMS[held].kind==='food';
-    const wd=wolf&&!wolf.flee?dist2(wolf.x,wolf.z,pp.x,pp.z):99,bd=buddy&&!net?dist2(buddy.x,buddy.z,pp.x,pp.z):99;
+    const wd=wolf&&!wolf.flee?dist2(wolf.x,wolf.z,pp.x,pp.z):99;
     let near=null,nd=2.8;if(net)for(const[pe,r]of remotes){const q=dist2(r.x,r.z,pp.x,pp.z);if(q<nd){nd=q;near={peer:pe,r}}}
     if(held==='stick'&&wd<2.6&&!wolf.tame)target={kind:'wolf',x:wolf.x,z:wolf.z,lab:'Bonk wolf!'};
     else if(food&&wd<2.8)target={kind:'give',o:'wolf',x:wolf.x,z:wolf.z,lab:'Give wolf '+ITEMS[held].n};
     else if(food&&near)target={kind:'give',o:{peer:near.peer},x:near.r.x,z:near.r.z,lab:'Give '+near.r.nm+' '+ITEMS[held].n};
-    else if(food&&bd<2.8)target={kind:'give',o:'kai',x:buddy.x,z:buddy.z,lab:'Give Kai '+ITEMS[held].n};
     else if(held==='coconut'&&count('stone')&&!target)target={kind:'brk',lab:'Break coconut'};
     else if(held==='crabstick'&&!cooking&&nearFire(pp.x,pp.z,2.4)){const f=nearFire(pp.x,pp.z,2.4);target={kind:'cook',o:f,x:f.x,z:f.z,lab:'Cook crab'}}
-    else if(!target){if(bd<2.8&&!held)target={kind:'hi',x:buddy.x,z:buddy.z,lab:'Say hi to Kai'};else if(held==='stick')target={kind:'swing',lab:'Swing stick'};else if(food)target={kind:'eat',lab:ITEMS[held].raw?'Raw! Find a fire':'Eat '+ITEMS[held].n}}
+    else if(!target){if(held==='stick')target={kind:'swing',lab:'Swing stick'};else if(food)target={kind:'eat',lab:ITEMS[held].raw?'Raw! Find a fire':'Eat '+ITEMS[held].n}}
     if(cooking)target={kind:'none',lab:'Cooking... '+Math.round(Math.min(1,cooking.t/COOKT)*100)+'%'};
     let bd2=1.9;for(const b of builds){const d=dist2(b.x,b.z,pp.x,pp.z);if(d<bd2){bd2=d;takeT={kind:'free',b,n:ITEMS[b.type].n}}}
     if(!takeT){let bd3=1.5;for(const c of blocks.values()){const d=dist2(c.bx,c.bz,pp.x,pp.z);if(d<bd3){bd3=d;takeT={kind:'block',bx:c.bx,bz:c.bz,n:'Stone Block'}}}}
@@ -1099,7 +1073,7 @@ function animate(dt){
 function titleCam(){const a=elapsed*.05;camera.position.set(Math.cos(a)*48,26,Math.sin(a)*48);camera.lookAt(0,0,0)}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
-  if(playing)update(dt);else{titleCam();if(buddy)updateBuddy(dt)}animate(dt);renderer.render(scene,camera)}
+  if(playing)update(dt);else titleCam();animate(dt);renderer.render(scene,camera)}
 
 /* ---------- boot ---------- */
 function pickKid(g){setKid(g);if(room)$('hostB').disabled=false;document.querySelectorAll('.kid').forEach(b=>b.classList.toggle('on',b.dataset.g===g));$('playB').disabled=false;$('playB').textContent=hasSave?'Continue':'Play'}
