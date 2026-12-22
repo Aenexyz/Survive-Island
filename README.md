@@ -17,6 +17,7 @@ Open `index.html`, or turn on GitHub Pages (Settings → Pages → deploy from `
 | Jump / swim up | Jump button | Space |
 | Hotbar | tap a slot | 1–9 or mouse wheel |
 | Bag / Craft | buttons at the top right | E / C |
+| Throw an item | press and hold a hotbar slot (keep holding to throw more) | Q |
 
 ## The world
 
@@ -47,5 +48,7 @@ Tap **Host online game** on the title screen. Anyone else opening the game sees 
 - **On GitHub Pages (or any website):** online play goes through [Supabase Realtime](https://supabase.com/docs/guides/realtime) using the project in `SUPA` inside `index.html` (a publishable key, meant to be public; no database tables are used).
 - **Inside Claude:** online play uses Claude's built-in live room for people the page is shared with.
 - **Supabase free plan:** players only send updates when something changes. Free projects pause after about a week with no activity; open the Supabase dashboard to wake it up.
+
+Thrown items lie on the ground for 5 minutes. Anyone who walks over them picks them up; online, the host decides who got it first so items are never duplicated. In the Bag, **Drop on ground** throws a whole stack.
 
 Progress saves automatically in the browser.
