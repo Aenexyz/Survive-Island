@@ -31,6 +31,8 @@ Progress saves automatically in the browser.
 - **Gathering:** sticks, leaves, stones, flowers, seashells, cloth, coconuts from palm trees, berries from bushes and crabs on the beach. Everything goes into a 16-space bag.
 - **Building:** Leaf Bed, Posts, Stick Frame, Leaf Roof, Cloth Roof, Stick Wall, Stone Block (stack up to 5 high, joins onto posts), Campfire, Stone Ring, Leaf Canopy, Torch, Stool, Table, Flag, Flower Garden and Sandcastle.
 - **Huts:** in Build → Shelter, place a free **Hut Plan** to lay a green outline of a hut (turn it to choose the door side). Then make 4 Posts, 3 Stick Walls, a Stick Frame and a Leaf Roof, stand in the outline and tap the big button to add each part. You can also build a hut freely: 4 posts in a square, a Stick Frame, then a Leaf or Cloth Roof.
+- **Stone House Plan:** a big two-room house. It needs 6 Posts, 5 Stone Walls, 2 Stick Frames and 2 Leaf Roofs. A Stone Wall is made from 1 Stone Block, 2 Stones and 1 Vine.
+- **Vines:** drop from leafy trees now and then, and sometimes fall when you shake a tree.
 - **Build tabs:** Shelter, Fire, Food and Home.
 - **Food:** berries, coconut meat (break a coconut with a stone), Berry Salad (1 coconut shell + 5 berries), and Crab on a Stick that you cook at a campfire. Food can be held, eaten or given to someone.
 - **Fire:** campfires are hot to walk into. Strong wind blows from the north and blows a campfire away unless a stone or stick wall stands on its north side, or it has a Stone Ring. Rain puts fires out unless they are under a hut roof or a Leaf Canopy. Stand within the warm circle (2.5 stick lengths) to dry off.

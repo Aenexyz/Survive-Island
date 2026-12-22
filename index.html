@@ -142,7 +142,7 @@ h2,h3,p{margin:0}
   <div class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="shelter" class="on">Shelter</button><button role="tab" data-tab="fire">Fire</button><button role="tab" data-tab="food">Food</button><button role="tab" data-tab="home">Home</button>
   </div>
-  <p class="hut" id="hutTip"><b>Easy hut:</b> make a free <b>Hut Plan</b> to lay a green outline, then make 4 Posts, 3 Stick Walls, a Stick Frame and a Leaf Roof and add them to the outline.</p>
+  <p class="hut" id="hutTip"><b>Plans:</b> place a free <b>Hut Plan</b> or a big <b>Stone House Plan</b> to lay a green outline, then make the parts and add them to the outline.</p>
   <div id="recs"></div>
 </section>
 <section id="menuP" class="sheet hide" aria-label="Menu">
@@ -335,7 +335,16 @@ const ITEMS={
     mk:()=>{const g=new T.Group();[[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]].forEach(([x,z])=>g.add(P(M(Cyl(.05,.06,1.9,5),'#7a4b22'),x,.95,z)));
       g.add(P(M(new T.ConeGeometry(1.3,.6,4,1),'#5f9e35'),0,2.15,0,0,PI/4,0));
       for(let i=0;i<8;i++){const a=i/8*TAU,m=M(Sph(.3,6,4),i%2?'#78b843':'#4f9a2c');m.scale.set(1,.25,.7);m.position.set(Math.cos(a)*.9,1.86,Math.sin(a)*.9);m.rotation.y=-a;g.add(m)}return g}},
-  plan:{n:'Hut Plan',kind:'plan',max:1,d:'A green outline of a hut to fill in with parts.',mk:()=>hutModel(0)},
+  plan:{n:'Hut Plan',kind:'plan',pk:'hut',max:1,d:'A green outline of a hut to fill in with parts.',mk:()=>planModel('hut',0)},
+  houseplan:{n:'Stone House Plan',kind:'plan',pk:'house',max:1,d:'A green outline of a big two-room stone house.',mk:()=>planModel('house',0)},
+  vine:{n:'Vine',kind:'raw',max:20,d:'A long green vine that fell from a tree. Ties Stone Walls together.',
+    mk:()=>{const g=new T.Group();g.add(P(new T.Mesh(new T.TorusGeometry(.17,.03,4,12),mat('#3f8f2a')),0,.04,0,PI/2));g.add(P(new T.Mesh(new T.TorusGeometry(.11,.025,4,10),mat('#4fa636')),.05,.08,.03,PI/2));
+      [[.17,0],[-.12,.12],[0,-.17]].forEach(([x,z],i)=>{const l=M(Sph(.07,5,3),i%2?'#6cc23f':'#4fa02f');l.scale.set(1,.3,1.6);l.position.set(x,.05,z);l.rotation.y=i;g.add(l)});return g}},
+  swall:{n:'Stone Wall',kind:'wall',max:10,d:'A strong wall of stones tied with vines. Used in the Stone House. Wolves and wind can\'t get through!',
+    mk:()=>{const g=new T.Group(),cols=['#a3aab1','#9aa1a8','#b0b6bc','#8e959c'];
+      for(let r=0;r<3;r++)for(let n=0;n<4;n++){const w=r%2?.72:.74,x=-1.1+n*.74+(r%2?.37:0);if(x>1.25)continue;g.add(P(M(Box(w,.66,.42),cols[(r*4+n)%4]),Math.min(x,1.12),.34+r*.68,0))}
+      for(const x of[-.8,.35,1])g.add(P(M(Box(.05,1.9,.05),'#3f8f2a'),x,1.05,.23,0,0,.06));
+      [[-.8,1.6],[.35,1.1],[1,1.8],[-.8,.6]].forEach(([x,y],i)=>{const l=M(Sph(.08,5,3),i%2?'#6cc23f':'#4fa02f');l.scale.set(1,1.4,.4);l.position.set(x+.06,y,.26);g.add(l)});return g}},
   wall:{n:'Stick Wall',kind:'wall',max:10,d:'A fence of sticks. Snaps between post spots. Wolves can\'t get through!',
     mk:()=>{const g=new T.Group();for(let i=0;i<10;i++){const x=-1.35+i*.3,h=1.7+(i%3)*.12;g.add(P(M(Cyl(.1,.11,h,5),i%2?'#8a5a2b':'#7a4b22'),x,h/2,0));g.add(P(M(new T.ConeGeometry(.1,.22,5),'#a5713b'),x,h+.1,0))}
       [.5,1.3].forEach(y=>g.add(P(M(Cyl(.05,.05,3,5),'#5b3716'),0,y,.1,0,0,PI/2)));return g}},
@@ -360,16 +369,26 @@ const ITEMS={
 };
 const RECIPES=[
   ['plan',{},{n:'Hut Plan',d:'Free! Lays a green outline of a whole hut. Add 4 Posts, 3 Stick Walls, a Stick Frame and a Leaf Roof to finish it.'}],
+  ['houseplan',{},{n:'Stone House Plan',d:'Free! A big two-room house. Add 6 Posts, 5 Stone Walls, 2 Stick Frames and 2 Leaf Roofs to finish it.'}],
+  ['swall',{block:1,stone:2,vine:1}],
   ['bed',{stick:4,leaf:6}],['post',{stick:2}],['frame',{stick:4}],['leafroof',{stick:3,leaf:8}],['clothroof',{stick:2,cloth:3}],['wall',{stick:6}],
   ['campfire',{stick:4}],['ring',{stone:8}],['crabstick',{crab:1,stick:1}],['cmeat',{coconut:1},{tool:'stone',gives:['cmeat','cshell','cshell'],n:'Break a Coconut',d:'Crack it with a stone (you keep the stone). Gives coconut meat and 2 shells.'}],['salad',{cshell:1,berries:5}],['torch',{stick:2,leaf:2}],['stool',{stick:3}],['table',{stick:6,stone:1}],
   ['flag',{stick:2,cloth:1}],['garden',{flower:4,stone:2}],['castle',{shell:3}],['block',{stone:3}],['canopy',{stick:4,leaf:4}]
 ];
-function hutModel(d){const g=new T.Group();
-  for(const[x,z]of[[0,0],[3,0],[0,3],[3,3]])g.add(P(ITEMS.post.mk(),x,0,z));
-  for(const e of hutEdges(0,0,d)){const w=wallPos(e),m=ITEMS.wall.mk();m.position.set(w.x,0,w.z);m.rotation.y=w.rot;g.add(m)}
-  g.add(P(ITEMS.frame.mk(),1.5,0,1.5));g.add(P(ITEMS.leafroof.mk(),1.5,0,1.5));return g}
-// the 4 sides of cell (i,j): 0 south, 1 west, 2 north, 3 east. d is the open door side.
-function hutEdges(i,j,d){return[`h:${i},${j+1}`,`v:${i},${j}`,`h:${i},${j}`,`v:${i+1},${j}`].filter((e,k)=>k!==d)}
+// the 4 sides of cell (i,j): 0 south, 1 west, 2 north, 3 east
+const cellEdges=(i,j)=>[`h:${i},${j+1}`,`v:${i},${j}`,`h:${i},${j}`,`v:${i+1},${j}`];
+// a plan's cells, walls (outside edges minus the door) and corner posts. d is the door side.
+function planShape(kind,i,j,d){let cells,door;
+  if(kind==='house'){cells=d%2===0?[[i,j],[i+1,j]]:[[i,j],[i,j+1]];door=[`h:${i},${j+1}`,`v:${i},${j}`,`h:${i+1},${j}`,`v:${i+1},${j+1}`][d]}
+  else{cells=[[i,j]];door=cellEdges(i,j)[d]}
+  const cnt=new Map();for(const[a,b]of cells)for(const e of cellEdges(a,b))cnt.set(e,(cnt.get(e)||0)+1);
+  const edges=[...cnt].filter(([e,n])=>n===1&&e!==door).map(([e])=>e);
+  const pk=new Set();for(const[a,b]of cells)for(const c of[[a,b],[a+1,b],[a,b+1],[a+1,b+1]])pk.add(c+'');
+  return{cells,edges,corners:[...pk].map(c=>c.split(',').map(Number)),wallT:kind==='house'?'swall':'wall'}}
+function planModel(kind,d){const g=new T.Group(),sh=planShape(kind,0,0,d);
+  for(const[x,z]of sh.corners)g.add(P(ITEMS.post.mk(),x*GRID,0,z*GRID));
+  for(const e of sh.edges){const w=wallPos(e),m=ITEMS[sh.wallT].mk();m.position.set(w.x,0,w.z);m.rotation.y=w.rot;g.add(m)}
+  for(const[a,b]of sh.cells){g.add(P(ITEMS.frame.mk(),(a+.5)*GRID,0,(b+.5)*GRID));g.add(P(ITEMS.leafroof.mk(),(a+.5)*GRID,0,(b+.5)*GRID))}return g}
 const isFire=t=>t==='campfire'||t==='stonefire';
 
 /* ---------- icons (rendered from the 3D models) ---------- */
@@ -378,7 +397,7 @@ const icons={};
   const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0x998866,.95));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(3,5,4);s.add(dl);
   const cam=new T.PerspectiveCamera(30,1,.01,100);
   const shot=(m,dir,k)=>{s.add(m);const sp=new T.Box3().setFromObject(m).getBoundingSphere(new T.Sphere());cam.position.copy(sp.center).addScaledVector(dir,sp.radius/Math.sin(15*PI/180)*1.02);cam.lookAt(sp.center);r.render(s,cam);icons[k]=r.domElement.toDataURL();s.remove(m)};
-  const d1=new T.Vector3(.55,.75,.7).normalize();const d3=new T.Vector3(.8,.5,1).normalize();for(const k in ITEMS)shot(ITEMS[k].mk(),k==='plan'?d3:d1,k);
+  const d1=new T.Vector3(.55,.75,.7).normalize();const d3=new T.Vector3(.8,.5,1).normalize();for(const k in ITEMS)shot(ITEMS[k].mk(),ITEMS[k].kind==='plan'?d3:d1,k);
   r.setSize(160,160);const d2=new T.Vector3(.35,.2,1).normalize();['girl','boy'].forEach(g=>shot(makeKid(g).pose,d2,g));
   r.dispose();})();
 $('imgGirl').src=icons.girl;$('imgBoy').src=icons.boy;
@@ -405,7 +424,8 @@ const stars=(()=>{const g=new T.BufferGeometry(),p=[];for(let i=0;i<600;i++){con
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));return new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.6,transparent:true,opacity:0,fog:false,sizeAttenuation:false}))})();
 scene.add(stars);
 
-function makeTree(){const g=new T.Group(),h=rr(2.2,3.2);g.add(P(M(Cyl(.22,.34,h,6),'#7a4b22'),0,h/2,0));
+function makeTree(){const g=new T.Group(),h=rr(2.2,3.2);
+  if(Math.random()<.45)for(let v=0;v<2;v++){const a=Math.random()*TAU,len=1+Math.random()*.8;g.add(P(M(Cyl(.025,.02,len,4),'#3f8f2a'),Math.cos(a)*1,h+.5-len/2,Math.sin(a)*1));g.add(P(M(Sph(.07,5,3),'#5fb33a'),Math.cos(a)*1,h+.5-len,Math.sin(a)*1,0,0,0,[1,1.5,1]))}g.add(P(M(Cyl(.22,.34,h,6),'#7a4b22'),0,h/2,0));
   const cols=['#3f8f2a','#4fa636','#367d26'];for(let i=0;i<3;i++)g.add(P(M(Ico(rr(1.1,1.6)),cols[i]),rr(-.6,.6),h+rr(.3,1.2),rr(-.6,.6)));g.scale.setScalar(rr(.85,1.2));return g}
 function makePalm(){const g=new T.Group(),tr=new T.Group();g.add(tr);tr.rotation.z=rr(.12,.3);const n=6,seg=.8;
   for(let i=0;i<n;i++)tr.add(P(M(Cyl(.2-.015*i,.22-.015*i,seg,6),i%2?'#a07a4c':'#8c6638'),0,seg*i+seg/2,0));
@@ -450,7 +470,7 @@ function randomItem(){let r=Math.random()*93,t='stick';for(const[k,w]of WEIGHTS)
   if(p)spawnItem(t,p[0],p[1])}
 function spawnCrab(){const p=spot('sand',.4);if(!p)return;const m=makeCrab();m.scale.setScalar(1.4);m.position.set(p[0],0,p[1]);scene.add(m);crabs.push({mesh:m,x:p[0],z:p[1],ry:Math.random()*TAU,dir:1,t:rnd(1,3)})}
 function seedItems(){items.forEach(i=>scene.remove(i.mesh));items.length=0;crabs.forEach(c=>scene.remove(c.mesh));crabs.length=0;
-  ['stick','stick','stick','stick','stick','stick','stick','leaf','leaf','leaf','leaf','leaf','leaf','leaf','stone','stone','stone','stone','flower'].forEach(t=>{const p=spot('start',.4);if(p)spawnItem(t,p[0],p[1])});
+  ['vine','vine','stick','stick','stick','stick','stick','stick','stick','leaf','leaf','leaf','leaf','leaf','leaf','leaf','stone','stone','stone','stone','flower'].forEach(t=>{const p=spot('start',.4);if(p)spawnItem(t,p[0],p[1])});
   for(let i=0;i<62;i++)randomItem();for(let i=0;i<9;i++)spawnCrab()}
 
 /* ---------- effects: hearts, flying gifts, wind ---------- */
@@ -567,31 +587,38 @@ function addPost(i,j){const m=ITEMS.post.mk();m.position.set(i*GRID,0,j*GRID);sc
 function addFrame(i,j){const m=ITEMS.frame.mk();m.position.set((i+.5)*GRID,0,(j+.5)*GRID);scene.add(m);frames.set(key(i,j),{mesh:m})}
 function addRoof(i,j,type){const m=ITEMS[type].mk();m.position.set((i+.5)*GRID,0,(j+.5)*GRID);scene.add(m);roofs.set(key(i,j),{type,mesh:m})}
 function wallPos(k){const[t,r]=k.split(':'),[i,j]=r.split(',').map(Number);return t==='h'?{x:(i+.5)*GRID,z:j*GRID,rot:0}:{x:i*GRID,z:(j+.5)*GRID,rot:PI/2}}
-function addWall(k){const w=wallPos(k),m=ITEMS.wall.mk();m.position.set(w.x,0,w.z);m.rotation.y=w.rot;scene.add(m);const cs=[];
-  for(let n=0;n<6;n++){const off=-1.25+n*.5,c={x:w.x+(w.rot?0:off),z:w.z+(w.rot?off:0),r:.28};colliders.push(c);cs.push(c)}walls.set(k,{mesh:m,cs,x:w.x,z:w.z})}
+function addWall(k,t){t=t==='swall'?'swall':'wall';const w=wallPos(k),m=ITEMS[t].mk();m.position.set(w.x,0,w.z);m.rotation.y=w.rot;scene.add(m);const cs=[];
+  for(let n=0;n<6;n++){const off=-1.25+n*.5,c={x:w.x+(w.rot?0:off),z:w.z+(w.rot?off:0),r:.28};colliders.push(c);cs.push(c)}walls.set(k,{mesh:m,cs,x:w.x,z:w.z,t})}
+const wallList=()=>[...walls].map(([k,w])=>w.t==='swall'?k+'|s':k);
+function loadWalls(list){(Array.isArray(list)?list:[]).forEach(e=>{if(typeof e!=='string')return;const[k,t]=e.split('|');if(/^[hv]:-?\d{1,4},-?\d{1,4}$/.test(k)&&!walls.has(k))addWall(k,t==='s'?'swall':'wall')})}
 function removeWall(k){const w=walls.get(k);scene.remove(w.mesh);w.cs.forEach(c=>colliders.splice(colliders.indexOf(c),1));walls.delete(k)}
 const plans=new Map();
 const planMat=new T.MeshBasicMaterial({color:0x5dff6a,transparent:true,opacity:.22,depthWrite:false}),planLine=new T.LineBasicMaterial({color:0x3dff55,transparent:true,opacity:.9});
 function outline(obj){obj.traverse(o=>{if(o.isMesh){o.material=planMat;const l=new T.LineSegments(new T.EdgesGeometry(o.geometry,25),planLine);o.add(l)}});return obj}
-function addPlan(i,j,d){const k=key(i,j);if(plans.has(k))return;const g=new T.Group(),parts=[];
-  for(const[ci,cj]of[[i,j],[i+1,j],[i,j+1],[i+1,j+1]]){const m=outline(ITEMS.post.mk());m.position.set(ci*GRID,0,cj*GRID);g.add(m);parts.push({t:'post',m,x:ci*GRID,z:cj*GRID,has:()=>posts.has(key(ci,cj)),op:{t:'post',i:ci,j:cj}})}
-  for(const e of hutEdges(i,j,d)){const w=wallPos(e),m=outline(ITEMS.wall.mk());m.position.set(w.x,0,w.z);m.rotation.y=w.rot;g.add(m);
-    const[ty,r]=e.split(':'),[a,b]=r.split(',').map(Number),ends=ty==='h'?[key(a,b),key(a+1,b)]:[key(a,b),key(a,b+1)];
-    parts.push({t:'wall',m,x:w.x,z:w.z,ends,has:()=>walls.has(e),op:{t:'wall',wk:e}})}
-  const cx=(i+.5)*GRID,cz=(j+.5)*GRID,fm=outline(ITEMS.frame.mk()),rm=outline(ITEMS.leafroof.mk());fm.position.set(cx,0,cz);rm.position.set(cx,0,cz);g.add(fm,rm);
-  parts.push({t:'frame',m:fm,x:cx,z:cz,has:()=>frames.has(k),op:{t:'frame',i,j}});
-  parts.push({t:'roof',m:rm,x:cx,z:cz,has:()=>roofs.has(k),op:{t:'leafroof',i,j}});
-  scene.add(g);plans.set(k,{i,j,d,g,parts,cx,cz})}
+function addPlan(i,j,d,kind){kind=kind==='house'?'house':'hut';const k=key(i,j);if(plans.has(k))return;const g=new T.Group(),parts=[],sh=planShape(kind,i,j,d);
+  for(const[ci,cj]of sh.corners){const m=outline(ITEMS.post.mk());m.position.set(ci*GRID,0,cj*GRID);g.add(m);parts.push({t:'post',m,x:ci*GRID,z:cj*GRID,has:()=>posts.has(key(ci,cj)),op:{t:'post',i:ci,j:cj}})}
+  for(const e of sh.edges){const w=wallPos(e),m=outline(ITEMS[sh.wallT].mk());m.position.set(w.x,0,w.z);m.rotation.y=w.rot;g.add(m);
+    const[ty,r]=e.split(':'),[a,b]=r.split(',').map(Number),ends=ty==='h'?[key(a,b),key(a+1,b)]:[key(a,b),key(a,b+1)],wt=sh.wallT;
+    parts.push({t:'wall',item:wt,e,m,x:w.x,z:w.z,ends,has:()=>walls.has(e)&&(wt!=='swall'||walls.get(e).t==='swall'),op:{t:wt,wk:e}})}
+  for(const[a,b]of sh.cells){const ck=key(a,b),cx=(a+.5)*GRID,cz=(b+.5)*GRID,fm=outline(ITEMS.frame.mk()),rm=outline(ITEMS.leafroof.mk());fm.position.set(cx,0,cz);rm.position.set(cx,0,cz);g.add(fm,rm);
+    const cc=[key(a,b),key(a+1,b),key(a,b+1),key(a+1,b+1)];
+    parts.push({t:'frame',m:fm,x:cx,z:cz,cc,has:()=>frames.has(ck),op:{t:'frame',i:a,j:b}});
+    parts.push({t:'roof',m:rm,x:cx,z:cz,ck,has:()=>roofs.has(ck),op:{t:'leafroof',i:a,j:b}})}
+  const xs=sh.cells.map(c=>c[0]),zs=sh.cells.map(c=>c[1]),x0=Math.min(...xs)*GRID,x1=(Math.max(...xs)+1)*GRID,z0=Math.min(...zs)*GRID,z1=(Math.max(...zs)+1)*GRID;
+  scene.add(g);plans.set(k,{i,j,d,kind,g,parts,cells:sh.cells,cx:(x0+x1)/2,cz:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2})}
+const planAt=(x,z)=>{const ci=Math.floor(x/GRID),cj=Math.floor(z/GRID);for(const pl of plans.values())if(pl.cells.some(c=>c[0]===ci&&c[1]===cj))return pl;return null};
 function removePlan(k){const pl=plans.get(k);if(!pl)return;scene.remove(pl.g);plans.delete(k)}
-const planList=()=>[...plans.values()].map(p=>p.i+','+p.j+','+p.d);
-function loadPlans(list){(Array.isArray(list)?list:[]).forEach(e=>{if(typeof e==='string'&&/^-?\d{1,4},-?\d{1,4},[0-3]$/.test(e)){const[i,j,d]=e.split(',').map(Number);addPlan(i,j,d)}})}
+const planList=()=>[...plans.values()].map(p=>p.i+','+p.j+','+p.d+(p.kind==='house'?',h':''));
+function loadPlans(list){(Array.isArray(list)?list:[]).forEach(e=>{if(typeof e==='string'&&/^-?\d{1,4},-?\d{1,4},[0-3](,h)?$/.test(e)){const a=e.split(',');addPlan(+a[0],+a[1],+a[2],a[3]==='h'?'house':'hut')}})}
 function partReady(pl,q){if(q.t==='post')return true;if(q.t==='wall')return q.ends.every(e=>posts.has(e));
-  if(q.t==='frame')return pl.parts.every(r=>r.t!=='post'||r.has());return frames.has(key(pl.i,pl.j))}
-function partItem(q){return q.t==='roof'?(count('leafroof')?'leafroof':count('clothroof')?'clothroof':'leafroof'):q.t}
+  if(q.t==='frame')return q.cc.every(c=>posts.has(c));return frames.has(q.ck)}
+function partItem(q){return q.t==='roof'?(count('leafroof')?'leafroof':count('clothroof')?'clothroof':'leafroof'):q.t==='wall'?q.item:q.t}
 function updatePlans(){for(const[k,pl]of plans){let done=0;for(const q of pl.parts){const h=q.has();q.m.visible=!h;if(h)done++}pl.done=done;
-    if(done===pl.parts.length&&!(net&&net.role==='guest')){removePlan(k);if(net)worldRev++;sfx.build();setTimeout(()=>beep(880,.2,'sine',.12,1.5),150);toast('Your hut is finished! Put a bed inside.');save()}}
+    if(done===pl.parts.length&&!(net&&net.role==='guest')){removePlan(k);if(net)worldRev++;sfx.build();setTimeout(()=>beep(880,.2,'sine',.12,1.5),150);toast(pl.kind==='house'?'Your Stone House is finished! What a home!':'Your hut is finished! Put a bed inside.');save()}}
   planMat.opacity=.16+.1*Math.sin(elapsed*4)}
-function buildPart(pl,q){const it=partItem(q);if(!count(it)){sfx.nope();return}removeItem(it,1);
+function buildPart(pl,q){const it=partItem(q);if(!count(it)){sfx.nope();return}
+  if(q.t==='wall'&&walls.has(q.e)){sfx.nope();return toast('Take back the '+ITEMS[walls.get(q.e).t].n+' there first, then add a '+ITEMS[q.item].n+'.')}
+  removeItem(it,1);
   const op=Object.assign({k:'place'},q.op);if(q.t==='roof')op.t=it;edit(op);
   swingT=.35;sfx.build();burst(q.x,q.t==='post'||q.t==='wall'?1:2.4,q.z,['#7dff7a','#fff3c4','#a5713b'],12);
   const left=pl.parts.filter(r=>!r.has()).length;toast(left?`${ITEMS[it].n} added! ${left} part${left>1?'s':''} to go.`:'Last piece!');save()}
@@ -611,7 +638,7 @@ function giveMany(list){const backup=bag.map(s=>s&&{...s});for(const t of list){
 let time=.05,day=1,energy=100,slept=false,dayF=1,isNight=false,playing=false,lying=null,placing=null,elapsed=0,fainting=false,hasSave=false;
 let yaw=.5,pitch=.5,dist=8;
 function getState(){return{v:1,seed,day,t:time,energy,wet:Math.round(wet),slept,gender,wolfGone,wolfTame:!!(wolf&&wolf.tame),px:player.position.x,pz:player.position.z,bag:bag.map(s=>s&&{t:s.t,c:s.c}),
-  builds:builds.map(b=>({type:b.type,x:b.x,z:b.z,rot:b.rot})),posts:[...posts.keys()],frames:[...frames.keys()],roofs:[...roofs].map(([k,v])=>[k,v.type]),walls:[...walls.keys()],blocks:blockList(),plans:planList()}}
+  builds:builds.map(b=>({type:b.type,x:b.x,z:b.z,rot:b.rot})),posts:[...posts.keys()],frames:[...frames.keys()],roofs:[...roofs].map(([k,v])=>[k,v.type]),walls:wallList(),blocks:blockList(),plans:planList()}}
 function save(){if(!gender||(net&&net.role==='guest'))return;try{localStorage.setItem(SAVE,JSON.stringify(getState()))}catch(e){}}
 function loadLocal(){try{return JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){return null}}
 function applyState(st){
@@ -625,7 +652,7 @@ function applyState(st){
     const ij=k=>k.split(',').map(Number);
     (st.posts||[]).forEach(k=>addPost(...ij(k)));(st.frames||[]).forEach(k=>addFrame(...ij(k)));(st.roofs||[]).forEach(([k,t])=>ITEMS[t]&&addRoof(...ij(k),t));
     loadBlocks(st.blocks);loadPlans(st.plans);
-    (st.walls||[]).forEach(k=>/^[hv]:-?\d+,-?\d+$/.test(k)&&addWall(k));
+    loadWalls(st.walls);
     (st.builds||[]).forEach(b=>ITEMS[b.type]&&addFree(b.type,b.x,b.z,b.rot||0));
     player.position.set(+st.px||0,0,+st.pz||0);
   }else{day=1;time=.05;energy=100;slept=false;wolfGone=0;wet=0;player.position.set(0,0,0)}
@@ -661,12 +688,12 @@ function renderBag(){
   $('bagUse').textContent=`${bag.filter(Boolean).length} of ${bag.length} spaces used`;
 }
 let buildTab='shelter';
-const CAT={plan:'shelter',post:'shelter',wall:'shelter',frame:'shelter',leafroof:'shelter',clothroof:'shelter',block:'shelter',
+const CAT={houseplan:'shelter',swall:'shelter',plan:'shelter',post:'shelter',wall:'shelter',frame:'shelter',leafroof:'shelter',clothroof:'shelter',block:'shelter',
   campfire:'fire',ring:'fire',canopy:'fire',torch:'fire',crabstick:'food',cmeat:'food',salad:'food',bed:'home',stool:'home',table:'home',flag:'home',garden:'home',castle:'home'};
 function renderBuild(){document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===buildTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('hutTip').classList.toggle('hide',buildTab!=='shelter');
   $('recs').innerHTML=RECIPES.map(([t,need,o={}],i)=>{if((CAT[t]||'home')!==buildTab)return'';const ok=canCraft(i);
-    return `<div class="rec"><img src="${icons[t]}" alt=""><div><h3>${o.n||ITEMS[t].n}</h3><p>${o.d||ITEMS[t].d}</p><div class="need">${Object.entries(need).map(([k,n])=>`<span class="${count(k)>=n?'':'no'}" title="${ITEMS[k].n}"><img src="${icons[k]}" alt="${ITEMS[k].n}">${Math.min(count(k),n)}/${n}</span>`).join('')}${o.tool?`<span class="${count(o.tool)?'':'no'}" title="Tool, you keep it"><img src="${icons[o.tool]}" alt="${ITEMS[o.tool].n}">tool</span>`:''}</div></div><button class="mk" data-r="${i}" ${ok?'':'disabled'}>${o.tool?'Break':t==='plan'?'Place':'Make'}</button></div>`}).join('');
+    return `<div class="rec"><img src="${icons[t]}" alt=""><div><h3>${o.n||ITEMS[t].n}</h3><p>${o.d||ITEMS[t].d}</p><div class="need">${Object.entries(need).map(([k,n])=>`<span class="${count(k)>=n?'':'no'}" title="${ITEMS[k].n}"><img src="${icons[k]}" alt="${ITEMS[k].n}">${Math.min(count(k),n)}/${n}</span>`).join('')}${o.tool?`<span class="${count(o.tool)?'':'no'}" title="Tool, you keep it"><img src="${icons[o.tool]}" alt="${ITEMS[o.tool].n}">tool</span>`:''}</div></div><button class="mk" data-r="${i}" ${ok?'':'disabled'}>${o.tool?'Break':ITEMS[t].kind==='plan'?'Place':'Make'}</button></div>`}).join('');
 }
 function refresh(){$('bagN').textContent=bag.reduce((a,s)=>a+(s?s.c:0),0);if(held&&!count(held))setHeld(null);if(!$('bagP').classList.contains('hide'))renderBag();if(!$('buildP').classList.contains('hide'))renderBuild()}
 function openPanel(id){['bagP','buildP','menuP'].forEach(p=>$(p).classList.toggle('hide',p!==id));if(id==='bagP')renderBag();if(id==='buildP')renderBuild();sfx.open()}
@@ -681,10 +708,10 @@ function doAction(){
   case 'crab':if(addItem('crab')){scene.remove(o.mesh);crabs.splice(crabs.indexOf(o),1);sfx.pick();toast('You caught a crab! Put it on a stick in Build.')}else{sfx.nope();toast('Your bag is full!')}break;
   case 'bush':if(addItem('berries',2)){o.ready=false;o.timer=45;o.mesh.userData.b.visible=false;sfx.pick();toast('+2 Berries')}else{sfx.nope();toast('Your bag is full!')}break;
   case 'tree':{o.cd=18;o.wig=1;sfx.shake();
-    const drops=o.palm?['coconut',Math.random()<.5?'leaf':'coconut']:[Math.random()<.5?'stick':'leaf',Math.random()<.6?'stick':'leaf'];
+    const drops=o.palm?['coconut',Math.random()<.5?'leaf':'coconut']:[Math.random()<.5?'stick':'leaf',Math.random()<.6?'stick':'leaf'];if(!o.palm&&Math.random()<.45)drops.push('vine');
     const pp=player.position,base=Math.atan2(pp.z-o.z,pp.x-o.x);
-    drops.forEach((t,k)=>{const a=base+(k?.6:-.6);spawnItem(t,o.x+Math.cos(a)*(o.r+.9),o.z+Math.sin(a)*(o.r+.9),3+k)});
-    toast(o.palm?'Something fell from the palm!':'Sticks and leaves fell down!');break}
+    drops.forEach((t,k)=>{const a=base+[-.6,.6,0][k];spawnItem(t,o.x+Math.cos(a)*(o.r+.9),o.z+Math.sin(a)*(o.r+.9),3+k)});
+    toast(o.palm?'Something fell from the palm!':drops.includes('vine')?'A vine fell down with the sticks and leaves!':'Sticks and leaves fell down!');break}
   case 'wolf':case 'swing':swing();break;
   case 'give':giveFood(o);break;
   case 'cook':startCook(o);break;
@@ -711,12 +738,12 @@ function doTake(){if(!takeT)return;const t=takeT;let list,op;
   if(t.kind==='free'){list=ITEMS[t.b.type].back||[t.b.type];op={k:'take',kind:'free',ty:t.b.type,x:t.b.x,z:t.b.z}}
   else if(t.kind==='plan'){list=[];op={k:'take',kind:'plan',i:t.i,j:t.j}}
   else if(t.kind==='block'){list=['block'];op={k:'take',kind:'block',bx:t.bx,bz:t.bz}}
-  else if(t.kind==='wall'){list=['wall'];op={k:'take',kind:'wall',wk:t.k}}
+  else if(t.kind==='wall'){list=[walls.get(t.k).t];op={k:'take',kind:'wall',wk:t.k}}
   else if(t.kind==='roof'){list=[roofs.get(key(t.i,t.j)).type];op={k:'take',kind:'roof',i:t.i,j:t.j}}
   else if(t.kind==='frame'){list=['frame'];op={k:'take',kind:'frame',i:t.i,j:t.j}}
   else{list=['post'];for(const[di,dj]of[[-1,-1],[0,-1],[-1,0],[0,0]]){const k=key(t.i+di,t.j+dj);if(frames.has(k)){list.push('frame');if(roofs.has(k))list.push(roofs.get(k).type)}}op={k:'take',kind:'post',i:t.i,j:t.j}}
   if(!giveMany(list))return toast('Your bag is full!');
-  edit(op);sfx.pick();toast(t.kind==='plan'?'Hut Plan removed':'Put back in your bag');save()}
+  edit(op);sfx.pick();toast(t.kind==='plan'?t.n+' removed':'Put back in your bag');save()}
 const fin=v=>Number.isFinite(+v)?+v:0,ik=v=>Math.round(fin(v));
 function edit(op){if(net&&net.role==='guest')sendAct(op);else{applyOp(op,null);if(net)worldRev++}}
 function applyOp(op,from){
@@ -727,9 +754,9 @@ function applyOp(op,from){
       if(onLand(x,z,.5))addFree(op.t,x,z,fin(op.rot))}
     else if(k==='post'){if(!posts.has(key(ik(op.i),ik(op.j))))addPost(ik(op.i),ik(op.j))}
     else if(k==='frame'){if(!frames.has(key(ik(op.i),ik(op.j))))addFrame(ik(op.i),ik(op.j))}
-    else if(k==='plan'){const d=ik(op.d);if(d>=0&&d<4)addPlan(ik(op.i),ik(op.j),d)}
+    else if(k==='plan'){const d=ik(op.d);if(d>=0&&d<4)addPlan(ik(op.i),ik(op.j),d,it.pk)}
     else if(k==='block'){const bx=ik(op.bx),bz=ik(op.bz);if(Math.abs(bx)<200&&Math.abs(bz)<200)addBlock(bx,bz)}
-    else if(k==='wall'){if(typeof op.wk==='string'&&/^[hv]:-?\d{1,4},-?\d{1,4}$/.test(op.wk)&&!walls.has(op.wk))addWall(op.wk)}
+    else if(k==='wall'){if(typeof op.wk==='string'&&/^[hv]:-?\d{1,4},-?\d{1,4}$/.test(op.wk)&&!walls.has(op.wk))addWall(op.wk,op.t)}
     else if(k==='roof'){if(!roofs.has(key(ik(op.i),ik(op.j))))addRoof(ik(op.i),ik(op.j),op.t)}
     break}
   case 'take':{
@@ -751,7 +778,7 @@ function applyOp(op,from){
   }}
 function canCraft(i){const[,need,o={}]=RECIPES[i];return Object.entries(need).every(([k,n])=>count(k)>=n)&&(!o.tool||count(o.tool)>0)}
 function craft(i){const[t,need,o={}]=RECIPES[i];if(!canCraft(i))return;
-  if(t==='plan'){closePanels();startPlace('plan');return}
+  if(ITEMS[t].kind==='plan'){closePanels();startPlace(t);return}
   const backup=bag.map(s=>s&&{...s});Object.entries(need).forEach(([k,n])=>removeItem(k,n));
   if(!giveMany(o.gives||[t])){bag=backup;refresh();sfx.nope();return toast('No space in your bag!')}
   closePanels();
@@ -826,15 +853,20 @@ function updatePlace(){const p=placing,k=ITEMS[p.type].kind,px=player.position.x
   else if(k==='post'){p.i=Math.round(fx/GRID);p.j=Math.round(fz/GRID);const x=p.i*GRID,z=p.j*GRID;p.ghost.position.set(x,0,z);
     if(posts.has(key(p.i,p.j)))hint='There is already a post here';else if(!onLand(x,z,1.2))hint='Too close to the water';else if(!freeSpot(x,z,.3))hint='A tree or rock is in the way';
     else{ok=true;hint='Posts snap into place. Make a square of 4!'}}
-  else if(k==='plan'){const i=Math.floor(fx/GRID),j=Math.floor(fz/GRID),cx=(i+.5)*GRID,cz=(j+.5)*GRID,dx=px-cx,dz=pz-cz;
-    const auto=Math.abs(dx)>Math.abs(dz)?(dx>0?3:1):(dz>0?0:2),d=(auto+(p.turns||0))%4;p.i=i;p.j=j;p.d=d;
-    if(p.gd!==d){scene.remove(p.ghost);p.ghost=hutModel(d);scene.add(p.ghost);p.gd=d;p.ok=null}
+  else if(k==='plan'){const pk=ITEMS[p.type].pk,big=pk==='house';
+    const ffx=px+Math.sin(ry)*2.3,ffz=pz+Math.cos(ry)*2.3;let i=Math.floor(ffx/GRID),j=Math.floor(ffz/GRID);
+    const cx=(i+.5)*GRID,cz=(j+.5)*GRID,dx=px-cx,dz=pz-cz;
+    const auto=Math.abs(dx)>Math.abs(dz)?(dx>0?3:1):(dz>0?0:2),d=(auto+(p.turns||0))%4;
+    if(big&&d%2===0&&ffx-cx<0)i--;if(big&&d%2===1&&ffz-cz<0)j--;
+    p.i=i;p.j=j;p.d=d;const sh=planShape(pk,i,j,d);
+    if(p.gd!==d){scene.remove(p.ghost);p.ghost=planModel(pk,d);scene.add(p.ghost);p.gd=d;p.ok=null}
     p.ghost.position.set(i*GRID,0,j*GRID);
-    const corners=[[i,j],[i+1,j],[i,j+1],[i+1,j+1]];
-    if(plans.has(key(i,j)))hint='There is already a hut plan here';else if(roofs.has(key(i,j)))hint='A hut is already here';
-    else if(!corners.every(([a,b])=>onLand(a*GRID,b*GRID,1.2)))hint='Too close to the water';
-    else if(!corners.every(([a,b])=>posts.has(key(a,b))||freeSpot(a*GRID,b*GRID,.3)))hint='A tree or rock is in the way';
-    else if(!hutEdges(i,j,d).every(e=>{const w=wallPos(e);return walls.has(e)||wallClear(w.x,w.z,w.rot)}))hint='Something is in the way of a wall';
+    const what=big?'house':'hut';
+    if(sh.cells.some(([a,b])=>planAt((a+.5)*GRID,(b+.5)*GRID)))hint='There is already a plan here';else if(sh.cells.some(([a,b])=>roofs.has(key(a,b))))hint='A '+what+' is already here';
+    else if(sh.cells.some(([a,b])=>sheltered((a+.5)*GRID,(b+.5)*GRID)))hint='A roof is already here';
+    else if(!sh.corners.every(([a,b])=>onLand(a*GRID,b*GRID,1.2)))hint='Too close to the water';
+    else if(!sh.corners.every(([a,b])=>posts.has(key(a,b))||freeSpot(a*GRID,b*GRID,.3)))hint='A tree or rock is in the way';
+    else if(!sh.edges.every(e=>{const w=wallPos(e);return walls.has(e)||wallClear(w.x,w.z,w.rot)}))hint='Something is in the way of a wall';
     else{ok=true;hint='The open side is the door. Tap Turn to move it.'}}
   else if(k==='block'){for(const dd of[1.5,2.3]){p.bx=Math.round(px+Math.sin(ry)*dd);p.bz=Math.round(pz+Math.cos(ry)*dd);if(Math.hypot(px-p.bx,pz-p.bz)>=.95)break}
     p.onPost=null;for(const q of posts.values()){if(Math.abs(q.c.x-p.bx)<=1&&Math.abs(q.c.z-p.bz)<=1&&!blocks.has(q.c.x+','+q.c.z)&&Math.hypot(px-q.c.x,pz-q.c.z)>=.95){p.bx=q.c.x;p.bz=q.c.z;p.onPost=q;break}}
@@ -855,7 +887,7 @@ function updatePlace(){const p=placing,k=ITEMS[p.type].kind,px=player.position.x
   if(ok!==p.ok){p.ok=ok;setGhost(ok);$('placeB').disabled=!ok}
   if($('placeHint').textContent!==hint)$('placeHint').textContent=hint}
 function doPlace(){const p=placing;if(!p||!p.ok){sfx.nope();return}const k=ITEMS[p.type].kind;
-  if(k==='plan'){edit({k:'place',t:'plan',i:p.i,j:p.j,d:p.d});sfx.build();toast('Hut Plan placed! Make the parts in Build, then add them to the green outline.');save();endPlace();return}
+  if(k==='plan'){edit({k:'place',t:p.type,i:p.i,j:p.j,d:p.d});sfx.build();toast(ITEMS[p.type].n+' placed! Make the parts in Build, then add them to the green outline.');save();endPlace();return}
   removeItem(p.type,1);
   edit({k:'place',t:p.type,x:p.x,z:p.z,rot:p.rot,i:p.i,j:p.j,d:p.d,wk:p.wk,bx:p.bx,bz:p.bz,m:p.merge?[p.merge.x,p.merge.z]:null});
   if(k==='roof')toast('Your hut has a roof! Put a bed inside.');if(k==='plan')toast('Hut Plan placed! Make the parts in Build, then add them to the green outline.');if(p.merge&&net&&net.role==='guest')toast('Stone Campfire!');
@@ -985,7 +1017,7 @@ function update(dt){
   const enEl=$('en');enEl.style.width=energy.toFixed(1)+'%';enEl.classList.toggle('low',energy<20);
 
   time+=dt/360;if(time>=1){time-=1;day++}
-  updatePlans();updateWind(dt);updateWeather(dt);palmDrops(dt);rainFires(dt);
+  updatePlans();updateWind(dt);updateWeather(dt);palmDrops(dt);treeVines(dt);rainFires(dt);
   if(net&&net.role==='guest'){if(wolf)mirrorWolf(dt)}
   else{if(!wolf&&day>=4&&wolfGone<day){wolfWait+=dt;if(wolfWait>20){wolfWait=0;spawnWolf(false);updateGoal()}}
     if(wolf)updateWolf(dt)}
@@ -1009,19 +1041,19 @@ function update(dt){
     else if(held==='coconut'&&count('stone')&&!target)target={kind:'brk',lab:'Break coconut'};
     else if(held==='crabstick'&&!cooking&&nearFire(pp.x,pp.z,2.4)){const f=nearFire(pp.x,pp.z,2.4);target={kind:'cook',o:f,x:f.x,z:f.z,lab:'Cook crab'}}
     else if(!target){if(held==='stick')target={kind:'swing',lab:'Swing stick'};else if(food)target={kind:'eat',lab:ITEMS[held].raw?'Raw! Find a fire':'Eat '+ITEMS[held].n}}
-    if(!target||target.kind==='item'||target.kind==='swing'||target.kind==='eat'){let best=null,bd=1.8;for(const pl of plans.values()){const d=Math.hypot(Math.max(0,Math.abs(pp.x-pl.cx)-1.5),Math.max(0,Math.abs(pp.z-pl.cz)-1.5));if(d<bd&&pl.done<pl.parts.length){bd=d;best=pl}}
+    if(!target||target.kind==='item'||target.kind==='swing'||target.kind==='eat'){let best=null,bd=2.3;for(const pl of plans.values()){const d=Math.hypot(Math.max(0,Math.abs(pp.x-pl.cx)-pl.hx),Math.max(0,Math.abs(pp.z-pl.cz)-pl.hz));if(d<bd&&pl.done<pl.parts.length){bd=d;best=pl}}
       if(best&&!(held==='stick'&&wolf&&!wolf.tame&&!wolf.flee)){const ready=best.parts.filter(q=>!q.has()&&partReady(best,q)),have=ready.filter(q=>count(partItem(q))>0);
         if(have.length){let q=have[0],qd=1e9;for(const r of have){const d=dist2(r.x,r.z,pp.x,pp.z);if(d<qd){qd=d;q=r}}
           target={kind:'part',o:{pl:best,q},x:q.x,z:q.z,lab:`Add ${ITEMS[partItem(q)].n} (${best.done+1}/${best.parts.length})`}}
-        else if(ready.length&&(!target||target.kind!=='item'))target={kind:'needpart',o:partItem(ready[0]),x:best.cx,z:best.cz,lab:`Hut needs a ${ITEMS[partItem(ready[0])].n}`}}}
+        else if(ready.length&&(!target||target.kind!=='item'))target={kind:'needpart',o:partItem(ready[0]),x:best.cx,z:best.cz,lab:`${best.kind==='house'?'House':'Hut'} needs a ${ITEMS[partItem(ready[0])].n}`}}}
     if(cooking)target={kind:'none',lab:'Cooking... '+Math.round(Math.min(1,cooking.t/COOKT)*100)+'%'};
     let bd2=1.9;for(const b of builds){const d=dist2(b.x,b.z,pp.x,pp.z);if(d<bd2){bd2=d;takeT={kind:'free',b,n:ITEMS[b.type].n}}}
     if(!takeT){let bd3=1.5;for(const c of blocks.values()){const d=dist2(c.bx,c.bz,pp.x,pp.z);if(d<bd3){bd3=d;takeT={kind:'block',bx:c.bx,bz:c.bz,n:'Stone Block'}}}}
-    if(!takeT){let wd2=1.6;for(const[k,w]of walls){const d=dist2(w.x,w.z,pp.x,pp.z);if(d<wd2){wd2=d;takeT={kind:'wall',k,n:'Wall'}}}}
+    if(!takeT){let wd2=1.6;for(const[k,w]of walls){const d=dist2(w.x,w.z,pp.x,pp.z);if(d<wd2){wd2=d;takeT={kind:'wall',k,n:ITEMS[w.t].n}}}}
     if(!takeT){const ci=Math.floor(pp.x/GRID),cj=Math.floor(pp.z/GRID),k=key(ci,cj);
       if(roofs.has(k))takeT={kind:'roof',i:ci,j:cj,n:ITEMS[roofs.get(k).type].n};else if(frames.has(k))takeT={kind:'frame',i:ci,j:cj,n:'Stick Frame'};
       else{let pd=1.3;for(const p of posts.values()){const d=dist2(p.c.x,p.c.z,pp.x,pp.z);if(d<pd){pd=d;takeT={kind:'post',i:p.i,j:p.j,n:'Post'}}}}}
-    if(!takeT){const pl=plans.get(key(Math.floor(pp.x/GRID),Math.floor(pp.z/GRID)));if(pl)takeT={kind:'plan',i:pl.i,j:pl.j,n:'Hut Plan',lab:'Remove Hut Plan'}}
+    if(!takeT){const pl=planAt(pp.x,pp.z);if(pl)takeT={kind:'plan',i:pl.i,j:pl.j,n:ITEMS[pl.kind==='house'?'houseplan':'plan'].n,lab:'Remove '+ITEMS[pl.kind==='house'?'houseplan':'plan'].n}}
   }
   const at=target?(target.lab||(target.kind==='item'?'Pick up '+ITEMS[target.o.type].n:target.kind==='crab'?'Catch crab':target.kind==='bush'?'Pick berries':'Shake tree')):'';
   actText=setBtn($('act'),at,actText);
@@ -1071,6 +1103,10 @@ function rainFires(dt){if(net&&net.role==='guest')return;const out=[];
   out.forEach(b=>{removeFree(b);if(b.type==='stonefire')addFree('ring',b.x,b.z,0)});
   if(net)worldRev++;save();toast(out.length>1?'The rain put out your fires! Keep them under a roof or a Leaf Canopy.':'The rain put out a fire! Keep it under a roof or a Leaf Canopy.')}
 /* ---------- falling coconuts ---------- */
+let vineT=8;
+function treeVines(dt){vineT-=dt;if(vineT>0)return;vineT=rnd(6,12);if(items.filter(i=>i.type==='vine').length>=10||items.length>95)return;
+  const t=trees[Math.floor(Math.random()*trees.length)];if(!t||t.palm)return;const a=Math.random()*TAU,x=t.x+Math.cos(a)*1.2,z=t.z+Math.sin(a)*1.2;
+  if(onLand(x,z,.6)&&freeSpot(x,z,.3))spawnItem('vine',x,z,3.5)}
 function palmDrops(dt){for(const t of palms){t.drop=(t.drop??rnd(20,70))-dt;if(t.drop>0)continue;t.drop=rnd(45,95);
   if(items.length>95||items.filter(i=>i.type==='coconut'&&dist2(i.x,i.z,t.x,t.z)<3.5).length>=2)continue;
   const a=Math.random()*TAU,x=t.x+Math.cos(a)*1.3,z=t.z+Math.sin(a)*1.3;if(!onLand(x,z,.6)||!freeSpot(x,z,.3))continue;
@@ -1160,7 +1196,7 @@ function cleanName(s){return String(s||'').replace(/[^\p{L}\p{N} _.'-]/gu,'').sl
 const shownName=s=>cleanName(s)||'Player';
 function myPeer(){const r=net&&net.room;if(!r)return null;const me=r.peers().find(p=>p.sameTab);return me?me.peer:null}
 function sendAct(a){if(!net)return;a.s=++actSeq;myActs.push(a);if(myActs.length>8)myActs.shift();pushPresence(true)}
-function worldState(){const w={s:seed,r:worldRev,b:builds.map(b=>[b.type,+b.x.toFixed(2),+b.z.toFixed(2),+(+b.rot).toFixed(2)]),p:[...posts.keys()],f:[...frames.keys()],rf:[...roofs].map(([k,v])=>[k,v.type]),wl:[...walls.keys()],bl:blockList(),pl:planList()};
+function worldState(){const w={s:seed,r:worldRev,b:builds.map(b=>[b.type,+b.x.toFixed(2),+b.z.toFixed(2),+(+b.rot).toFixed(2)]),p:[...posts.keys()],f:[...frames.keys()],rf:[...roofs].map(([k,v])=>[k,v.type]),wl:wallList(),bl:blockList(),pl:planList()};
   while(JSON.stringify(w).length>3000&&(w.b.length||w.bl.length))w.b.length?w.b.pop():w.bl.pop();return w}
 function mePres(){const pp=player.position,m={x:+pp.x.toFixed(2),z:+pp.z.toFixed(2),r:+player.rotation.y.toFixed(2),y:+pp.y.toFixed(2),ly:lying?1:0,g:gender,h:held||'',nm:shownName(myName),sw:swingN,e:eatA?eatA.type:'',wt:Math.round(wet)};
   if(net.role==='host'){m.tm=[day,+time.toFixed(4)];m.rn=raining?1:0;m.gu=[gustN,+gustDir.toFixed(2)];if(wolf)m.wo=[+wolf.x.toFixed(2),+wolf.z.toFixed(2),+wolf.ry.toFixed(2),(wolf.tame?1:0)|(wolf.flee?2:0),+wolf.jawV.toFixed(2),+wolf.flinch.toFixed(2)]}
@@ -1197,7 +1233,7 @@ function applyHostWorld(w,first){const ij=k=>k.split(',').map(Number),okKey=k=>t
   (Array.isArray(w.p)?w.p:[]).forEach(k=>okKey(k)&&addPost(...ij(k)));(Array.isArray(w.f)?w.f:[]).forEach(k=>okKey(k)&&addFrame(...ij(k)));
   (Array.isArray(w.rf)?w.rf:[]).forEach(a=>Array.isArray(a)&&okKey(a[0])&&ITEMS[a[1]]&&ITEMS[a[1]].kind==='roof'&&addRoof(...ij(a[0]),a[1]));
   loadBlocks(w.bl);loadPlans(w.pl);
-  (Array.isArray(w.wl)?w.wl:[]).forEach(k=>typeof k==='string'&&/^[hv]:-?\d{1,4},-?\d{1,4}$/.test(k)&&addWall(k));
+  loadWalls(w.wl);
   (Array.isArray(w.b)?w.b:[]).forEach(a=>Array.isArray(a)&&ITEMS[a[0]]&&ITEMS[a[0]].kind==='free'&&addFree(a[0],fin(a[1]),fin(a[2]),fin(a[3])));
   if(bedWas&&lying){const nb=builds.find(b=>b.type==='bed'&&dist2(b.x,b.z,bedWas.x,bedWas.z)<.2);lying.bed=nb||null}}
 function handleActs(pe,acts){const last=seenActs.get(pe);let mx=last===undefined?-1:last;
