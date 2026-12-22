@@ -1199,7 +1199,7 @@ function sendAct(a){if(!net)return;a.s=++actSeq;myActs.push(a);if(myActs.length>
 function worldState(){const w={s:seed,r:worldRev,b:builds.map(b=>[b.type,+b.x.toFixed(2),+b.z.toFixed(2),+(+b.rot).toFixed(2)]),p:[...posts.keys()],f:[...frames.keys()],rf:[...roofs].map(([k,v])=>[k,v.type]),wl:wallList(),bl:blockList(),pl:planList()};
   while(JSON.stringify(w).length>3000&&(w.b.length||w.bl.length))w.b.length?w.b.pop():w.bl.pop();return w}
 function mePres(){const pp=player.position,m={x:+pp.x.toFixed(2),z:+pp.z.toFixed(2),r:+player.rotation.y.toFixed(2),y:+pp.y.toFixed(2),ly:lying?1:0,g:gender,h:held||'',nm:shownName(myName),sw:swingN,e:eatA?eatA.type:'',wt:Math.round(wet)};
-  if(net.role==='host'){m.tm=[day,+time.toFixed(4)];m.rn=raining?1:0;m.gu=[gustN,+gustDir.toFixed(2)];if(wolf)m.wo=[+wolf.x.toFixed(2),+wolf.z.toFixed(2),+wolf.ry.toFixed(2),(wolf.tame?1:0)|(wolf.flee?2:0),+wolf.jawV.toFixed(2),+wolf.flinch.toFixed(2)]}
+  if(net.role==='host'){m.tm=[day,Math.round(time*300)/300];m.rn=raining?1:0;m.gu=[gustN,+gustDir.toFixed(2)];if(wolf)m.wo=[+wolf.x.toFixed(2),+wolf.z.toFixed(2),+wolf.ry.toFixed(2),(wolf.tame?1:0)|(wolf.flee?2:0),+wolf.jawV.toFixed(2),+wolf.flinch.toFixed(2)]}
   return m}
 function pushPresence(force){if(!net||!net.room)return;const now=performance.now();if(!force&&now-lastPres<70)return;lastPres=now;
   const patch={me:mePres(),acts:myActs};if(net.role==='host'&&sentRev!==worldRev){patch.w=worldState();sentRev=worldRev}
@@ -1219,7 +1219,7 @@ function updateRemotes(dt){const k=1-Math.pow(.002,dt);for(const r of remotes.va
   if(r.swT>0){r.swT-=dt;r.L.ar.rotation.x=-2.4*Math.sin((1-Math.max(0,r.swT)/.35)*PI)}
   r.pose.rotation.z=r.cold&&!r.ly?Math.sin(elapsed*45)*.035:0;r.root.position.set(r.x,r.ly?r.ty:0,r.z);r.root.rotation.y=r.ry}}
 function syncFromHost(m){
-  if(Array.isArray(m.tm)){const hd=ik(m.tm[0]),ht=clamp(fin(m.tm[1]),0,1);if(hd>day){day=hd;time=ht;if(lying&&lying.bed){energy=100;slept=true;lying.sleeping=false}toast('Good morning! Day '+day)}else{day=hd||day;if(Math.abs(ht-time)>.004)time=ht}}
+  if(Array.isArray(m.tm)){const hd=ik(m.tm[0]),ht=clamp(fin(m.tm[1]),0,1);if(hd>day){day=hd;time=ht;if(lying&&lying.bed){energy=100;slept=true;lying.sleeping=false}toast('Good morning! Day '+day)}else{day=hd||day;if(Math.abs(ht-time)>.006)time=ht}}
   if(Array.isArray(m.wo)){if(!wolf){const w=makeWolf();scene.add(w.g);wolf=Object.assign(w,{x:fin(m.wo[0]),z:fin(m.wo[1]),ry:0,ph:0,lunge:0,mirror:true});toast('A wolf is on the island! Hold a stick to bonk it, or feed it!')}
     wolf.tx=fin(m.wo[0]);wolf.tz=fin(m.wo[1]);wolf.tr=fin(m.wo[2]);wolf.tame=!!(m.wo[3]&1);wolf.flee=!!(m.wo[3]&2);wolf.jawV=clamp(fin(m.wo[4]),0,1);const fl=clamp(fin(m.wo[5]),0,.6);if(fl>wolf.flinch+.1)wolf.flinch=fl}else if(wolf)removeWolf();
   if('rn' in m&&!!m.rn!==raining){raining=!!m.rn;toast(raining?'Pitter patter... it\'s raining!':'The rain stopped.')}
@@ -1284,8 +1284,41 @@ function renderLobbies(){if(!room)return;const el=$('lobbies');el.textContent=''
   if(!list.length){const n=document.createElement('p');n.className='none';n.textContent='No games right now. Host one and tell a friend!';el.append(n);return}
   for(const p of list){const l=p.presence.lob,nm=shownName(l.nm),row=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');
     row.className='lob';t.textContent=`${nm}'s island · ${Math.max(1,ik(l.n))} playing · day ${Math.max(1,ik(l.d))}`;b.textContent='Join';b.onclick=()=>joinGame(l.id,p.peer,nm);row.append(t,b);el.append(row)}}
-(async()=>{let r=null;try{r=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){r=null}
-  const o=$('offNote');if(!r){o.textContent='Online play works when this game is opened in Claude by people it\'s shared with.';return}
+/* ---------- online outside Claude: Supabase Realtime ----------
+   Gives the game the same room API it uses inside Claude (presence, peers, onPeers, join, leave).
+   Presence is only used for who is here and the lobby list (it is rate limited); game state goes out as broadcasts. */
+const SUPA={url:'https://kqtovogifwfzihajuhkm.supabase.co',key:'sb_publishable_NU6RFfFneXHymJBvoD2gHw_ajz6rbuT',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'};
+function loadSupa(){return new Promise((res,rej)=>{if(window.supabase&&window.supabase.createClient)return res(window.supabase);const sc=document.createElement('script');sc.src=SUPA.lib;sc.onload=()=>window.supabase?res(window.supabase):rej(new Error('no lib'));sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)})}
+function supaRoom(lib){const sb=lib.createClient(SUPA.url,SUPA.key,{realtime:{params:{eventsPerSecond:10}}}),me=Math.random().toString(36).slice(2,12);
+  function chan(name,mode){return new Promise((resolve,reject)=>{
+    const ch=sb.channel('island-survival:'+name,{config:{presence:{key:me},broadcast:{self:false}}});
+    let mine={},members=new Set(),hs=[],snap=Object.freeze([]),last=0,tmr=0,hb=0,tracked=null,trackT=-1e9,trackTmr=0,done=false,lastStr='',beat=0;const data=new Map(),seen=new Map();
+    const peerOf=(k,pr,isMe)=>({peer:k,by:null,isMe,sameTab:isMe,kind:'viewer',guest:false,presence:pr,updatedAt:Date.now()});
+    const rebuild=()=>{const a=[peerOf(me,Object.freeze({...mine}),true)];for(const k of members)if(k!==me)a.push(peerOf(k,data.get(k)||Object.freeze({}),false));snap=Object.freeze(a)};
+    const fire=(left=[])=>{rebuild();for(const h of hs)try{h({peers:snap,joined:[],left,updated:[]})}catch(e){}};
+    const send=force=>{clearTimeout(tmr);tmr=0;const str=JSON.stringify(mine);if(!done||(!force&&str===lastStr))return;last=performance.now();lastStr=str;ch.send({type:'broadcast',event:'st',payload:{peer:me,p:mine}}).catch(()=>{})};
+    const queue=()=>{if(tmr)return;tmr=setTimeout(()=>send(false),Math.max(0,200-(performance.now()-last)))};
+    const doTrack=()=>{trackTmr=0;const want=mine.lob?JSON.stringify(mine.lob):'';if(want===tracked)return;trackT=performance.now();tracked=want;(want?ch.track({lob:mine.lob}):ch.untrack()).catch(()=>{})};
+    const queueTrack=()=>{if(!trackTmr)trackTmr=setTimeout(doTrack,Math.max(0,7000-(performance.now()-trackT)))};
+    ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState()||{},now=new Set(Object.keys(st)),left=[];
+      for(const k of members)if(!now.has(k)&&k!==me){left.push({peer:k});data.delete(k)}
+      if(mode==='lobby')for(const k of now){const p=(st[k]&&st[k][0])||{};data.set(k,Object.freeze(p.lob&&typeof p.lob==='object'?{lob:p.lob}:{}))}
+      const fresh=[...now].some(k=>k!==me&&!members.has(k));members=now;if(fresh&&mode==='game')setTimeout(()=>send(true),100);fire(left)});
+    if(mode==='game')ch.on('broadcast',{event:'st'},msg=>{const pl=msg&&msg.payload;if(!pl||typeof pl.peer!=='string'||pl.peer===me||!pl.p||typeof pl.p!=='object')return;
+      data.set(pl.peer,Object.freeze(pl.p));seen.set(pl.peer,performance.now());members.add(pl.peer);fire()});
+    const api={name,peers:()=>snap,connected:()=>done,
+      onPeers(h){hs.push(h);setTimeout(()=>h({peers:snap,joined:snap,left:[],updated:[]}),0);return()=>{hs=hs.filter(x=>x!==h)}},
+      async presence(pt){for(const k in pt){if(pt[k]===null)delete mine[k];else mine[k]=pt[k]}rebuild();if(mode==='game')queue();else if(done)queueTrack()},
+      async join(n){return chan(n,'game')},
+      async leave(){done=false;clearTimeout(tmr);clearTimeout(trackTmr);clearInterval(hb);try{await ch.untrack()}catch(e){}try{sb.removeChannel(ch)}catch(e){}}};
+    rebuild();const to=setTimeout(()=>{if(!done){try{sb.removeChannel(ch)}catch(e){}reject(new Error('timeout'))}},12000);
+    ch.subscribe(st=>{if(st==='SUBSCRIBED'&&!done){done=true;clearTimeout(to);if(mode==='game'){ch.track({j:1}).catch(()=>{});send(true);hb=setInterval(()=>{send(true);const now=performance.now(),left=[];for(const[k,t]of seen)if(now-t>9000){seen.delete(k);data.delete(k);members.delete(k);left.push({peer:k})}if(left.length)fire(left)},3000)}else if(mine.lob)queueTrack();resolve(api)}
+      else if((st==='CHANNEL_ERROR'||st==='TIMED_OUT')&&!done){clearTimeout(to);reject(new Error(st))}})})}
+  return chan('lobby','lobby')}
+(async()=>{let r=null;const inClaude=!!(window.claude&&window.claude.use);
+  try{r=inClaude?await window.claude.use('room'):null}catch(e){r=null}
+  if(!r&&!inClaude){try{r=await supaRoom(await loadSupa())}catch(e){r=null}}
+  const o=$('offNote');if(!r){o.textContent=inClaude?'Online play works when this game is opened in Claude by people it\'s shared with.':'Online play could not connect. Check your internet and reload.';return}
   room=r;$('online').classList.remove('hide');o.classList.add('hide');$('hostB').disabled=!gender;
   room.onPeers(()=>renderLobbies(),()=>{$('online').classList.add('hide');o.classList.remove('hide');o.textContent='Online play is not available right now.'});renderLobbies()})();
 $('hostB').onclick=hostGame;$('leaveB').onclick=leaveGame;

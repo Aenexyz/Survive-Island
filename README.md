@@ -42,4 +42,8 @@ Progress saves automatically in the browser.
 
 ## Online play
 
-The host / join lobby uses the live "room" feature that Claude artifact pages provide. It only works when the game is opened as a Claude artifact by people it is shared with. Opened from GitHub Pages or a local file, the game plays single-player and the title screen says online play isn't available.
+Tap **Host online game** on the title screen to open your island. Anyone else who opens the game sees it in the lobby list and taps **Join**. Everyone shares the host's island: builds, the wolf, time of day, wind and rain. Each player keeps their own bag.
+
+- **On GitHub Pages (or any website):** online play goes through [Supabase Realtime](https://supabase.com/docs/guides/realtime) using the project set in `SUPA` near the end of `index.html`. That key is Supabase's *publishable* key, which is meant to be public. The game uses Realtime channels only (no database tables).
+- **Inside Claude:** online play uses Claude's built-in live room for people the page is shared with.
+- **Free plan notes:** Supabase's free plan allows about 100 Realtime messages per second for the whole project and 2 million a month. The game sends player updates only when something changes (about 5 a second while moving) to stay well inside that. Free projects are paused after about a week with no activity; open the Supabase dashboard to wake it up.
