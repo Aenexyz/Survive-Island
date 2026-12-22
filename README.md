@@ -17,6 +17,7 @@ Open `index.html`, or turn on GitHub Pages (Settings → Pages → deploy from `
 | Jump / swim up | Jump button | Space |
 | Hotbar | tap a slot | 1–9 or mouse wheel |
 | Bag / Craft | buttons at the top right | E / C |
+| Switch camera (first / third person) | Menu → Camera | V |
 | Throw an item | press and hold a hotbar slot (keep holding to throw more) | Q |
 
 ## The world

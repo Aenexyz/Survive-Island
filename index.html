@@ -23,6 +23,7 @@ button:focus-visible{outline:3px solid #1b6fd1;outline-offset:2px}
 h1,h2,h3,p{margin:0}.hide{display:none!important}
 img.px{image-rendering:pixelated}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.tp #held{display:none}
 </style>
 </head>
 <body>
@@ -121,7 +122,7 @@ img.px{image-rendering:pixelated}
   <div class="sh"><h2>Menu</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="menu">
     <button id="soundB">Sound: on</button>
-    <button id="viewB">View distance: Normal</button>
+    <button id="viewB">Camera: First person</button>
     <button id="ajB">Auto-jump: on</button>
     <button id="helpB">How to play</button>
     <ul class="how hide" id="howList">
@@ -131,6 +132,7 @@ img.px{image-rendering:pixelated}
       <li>Tap a <b>Crafting Table</b> or <b>Furnace</b> to craft at it. Tools and furnaces need one nearby.</li>
       <li>Eat food to fill the drumsticks. When they are full, your hearts heal.</li>
       <li>At night, slimes and grumbles come out in the dark. Torches keep them away. Sleep in a bed to skip the night.</li>
+      <li><b>Camera:</b> Menu → Camera switches between first person and third person (or press V).</li>
       <li><b>Throw items:</b> press and hold a hotbar slot (or press Q). Anyone who walks over an item picks it up.</li>
     </ul>
     <button id="leaveB" class="hide">Leave online game</button>
@@ -623,7 +625,7 @@ function hitMob(m,dmg,fromX,fromZ,byMe){const dx=m.x-fromX,dz=m.z-fromZ,l=Math.h
 /* ================= player actions ================= */
 let target=null,mining=false,mineT=0,mineKey='',atkCd=0,useCd=0;
 const dirV=new T.Vector3(),eyeV=new T.Vector3();
-function aim(){camera.getWorldDirection(dirV);eyeV.copy(camera.position);const hit=raycast(eyeV,dirV,5.5);let mob=null,mt=1e9;
+function aim(){camera.getWorldDirection(dirV);eyeV.set(P.x,P.y+1.58,P.z);const hit=raycast(eyeV,dirV,5.5);let mob=null,mt=1e9;
   for(const m of mobs.values()){const hw=m.w/2+.1;const t=rayBox(eyeV,dirV,m.x-hw,m.y,m.z-hw,m.x+hw,m.y+m.h,m.z+hw);if(t!==null&&t<3.6&&t<mt){mt=t;mob=m}}
   if(mob&&(!hit||mt<hit.t))return{mob,t:mt};return hit}
 function rayBox(o,d,x0,y0,z0,x1,y1,z1){let tmin=0,tmax=1e9;for(const[a,lo,hi]of[['x',x0,x1],['y',y0,y1],['z',z0,z1]]){if(Math.abs(d[a])<1e-9){if(o[a]<lo||o[a]>hi)return null;continue}
@@ -653,7 +655,7 @@ function startEat(){const id=heldId();if(!id||!IT[id].food||P.eat)return;if(P.fo
 function sleepBed(h){spawn=[h.x+.5,h.y+1,h.z+.5];if(!isNight){toast('Spawn point set! You can only sleep at night.');save();return}
   if(net&&net.role==='guest'){sendAct({k:'sleep'});toast('Zzz… waiting for morning');return}doSleep()}
 function doSleep(){const f=$('fade');f.textContent='Zzz…';f.classList.add('on');setTimeout(()=>{time=.0;day++;for(const m of[...mobs.values()])if(MT[m.t].hostile)removeMob(m);f.textContent='Good morning! Day '+day},900);setTimeout(()=>{f.classList.remove('on');save()},2300)}
-function swing(){swingN++;const e=$('held');e.classList.add('sw');setTimeout(()=>e.classList.remove('sw'),140)}
+function swing(){swingN++;meSwT=.3;const e=$('held');e.classList.add('sw');setTimeout(()=>e.classList.remove('sw'),140)}
 
 /* ================= survival ================= */
 let hurtV=0;
@@ -690,7 +692,7 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
 addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(!playing)return;sel=(sel+(e.deltaY>0?1:8))%9;invChanged()},{passive:true});
 addEventListener('keydown',e=>{if(!playing)return;if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.repeat)return;const c=e.code;
-  if(/^Digit[1-9]$/.test(c)){sel=+c.slice(5)-1;invChanged()}else if(c==='KeyE')togglePanel('invP');else if(c==='KeyC')togglePanel('craftP');else if(c==='KeyF')useAction();else if(c==='KeyQ')throwItem(sel,1);else if(c==='Escape')closePanels();if(c==='Space')e.preventDefault()});
+  if(/^Digit[1-9]$/.test(c)){sel=+c.slice(5)-1;invChanged()}else if(c==='KeyE')togglePanel('invP');else if(c==='KeyC')togglePanel('craftP');else if(c==='KeyF')useAction();else if(c==='KeyQ')throwItem(sel,1);else if(c==='KeyV')$('viewB').click();else if(c==='Escape')closePanels();if(c==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mining=false});
 const jb=$('jumpB');jb.addEventListener('pointerdown',e=>{e.stopPropagation();jumpHeld=true});const ju=()=>jumpHeld=false;jb.addEventListener('pointerup',ju);jb.addEventListener('pointercancel',ju);jb.addEventListener('pointerleave',ju);
 
@@ -714,7 +716,7 @@ function updatePlayer(dt){if(P.dead)return;
   if(wet)P.fallY=null;
   if(P.ground&&im>.1)walkPh+=dt*(sprint?13:10);
   const moving=im>.1;survive(dt,moving,sprint);
-  camera.position.set(P.x,P.y+1.58+(P.ground?Math.abs(Math.sin(walkPh))*.05:0),P.z);camera.rotation.set(P.pitch,P.yaw,0);
+  placeCamera(dt,moving);
   // mining
   atkCd=Math.max(0,atkCd-dt);useCd=Math.max(0,useCd-dt);
   const h=playing&&!panelOpen()?aim():null;target=h;
@@ -728,6 +730,22 @@ function updatePlayer(dt){if(P.dead)return;
   // eating
   if(P.eat){P.eat.t+=dt;if(Math.floor((P.eat.t-dt)/.3)!==Math.floor(P.eat.t/.3))sfx.eat();if(P.eat.t>=1.4){const id=P.eat.id;if(heldId()===id){takeFromSlot(sel,1);P.food=Math.min(20,P.food+IT[id].food);P.exh=0;toast(`Yum! ${IT[id].n}`)}P.eat=null}}
   $('held').classList.toggle('eat',!!P.eat)}
+
+/* ================= camera: first or third person ================= */
+let thirdPerson=false,me3=null,meSwT=0,camDist=3.2;
+function myModel(){if(!gender)return null;if(!me3||me3.g!==gender){if(me3)scene.remove(me3.root);const k=makeKid(gender),root=new T.Group();root.add(k.pose);
+  const held=new T.Sprite(new T.SpriteMaterial({alphaTest:.3}));held.scale.setScalar(.32);held.position.set(0,-.55,.12);k.L.ar.add(held);scene.add(root);me3={root,pose:k.pose,L:k.L,g:gender,held,hid:-1}}return me3}
+function placeCamera(dt,moving){const ex=P.x,ey=P.y+1.58+(!thirdPerson&&P.ground?Math.abs(Math.sin(walkPh))*.05:0),ez=P.z;camera.rotation.set(P.pitch,P.yaw,0);
+  const m=myModel();if(m)m.root.visible=thirdPerson&&!P.dead;
+  if(!thirdPerson||!m){camera.position.set(ex,ey,ez);return}
+  const cp=Math.cos(P.pitch),fx=-Math.sin(P.yaw)*cp,fy=Math.sin(P.pitch),fz=-Math.cos(P.yaw)*cp;let d=.3;
+  for(;d<3.8;d+=.1){const x=ex-fx*d,y=ey+.45-fy*d,z=ez-fz*d;if(BL[getB(Math.floor(x),Math.floor(y),Math.floor(z))].solid)break}
+  d=Math.max(.3,d-.3);camDist=d<camDist?d:camDist+(d-camDist)*Math.min(1,dt*6);camera.position.set(ex-fx*camDist,ey+.45-fy*camDist,ez-fz*camDist);
+  m.root.position.set(P.x,P.y,P.z);m.root.rotation.y=P.yaw+PI;const s=moving&&P.ground?Math.sin(walkPh)*.6:0;
+  m.L.ll.rotation.x=s;m.L.lr.rotation.x=-s;m.L.al.rotation.x=-s;m.L.ar.rotation.x=s;
+  if(P.eat)m.L.ar.rotation.x=-1.6+Math.sin(elapsed*18)*.25;if(meSwT>0){meSwT-=dt;m.L.ar.rotation.x=-2.2*Math.sin((1-Math.max(0,meSwT)/.3)*PI)}
+  const it=inv[sel]?inv[sel].id:0;if(it!==m.hid){m.hid=it;m.held.visible=!!it;if(it)m.held.material.map=iconTexture(it),m.held.material.needsUpdate=true}
+  const L=.3+.7*lightAt(P.x,P.y+1,P.z,dayF);m.pose.traverse(o=>{if(o.isMesh){o.material.userData.c=o.material.userData.c||o.material.color.clone();o.material.color.copy(o.material.userData.c).multiplyScalar(L)}});m.held.material.color.setScalar(L)}
 
 /* ================= items on the ground ================= */
 const ground=new Map(),myTag=Math.random().toString(36).slice(2,6),iconTex={};let dropSeq=0;
@@ -819,10 +837,10 @@ $('bagB').onclick=()=>openPanel('invP');$('craftB').onclick=()=>openPanel('craft
 $('respawnB').onclick=respawn;
 $('soundB').onclick=()=>{soundOn=!soundOn;$('soundB').textContent='Sound: '+(soundOn?'on':'off')};
 const VD=[[3,'Near'],[5,'Normal'],[10,'Far']],SETK='island-blocks-settings';
-function saveSettings(){try{localStorage.setItem(SETK,JSON.stringify({vd:viewDist,aj:autoJump}))}catch(e){}}
-function showSettings(){const v=VD.find(v=>v[0]===viewDist)||VD[1];viewDist=v[0];$('viewB').textContent='View distance: '+v[1];$('ajB').textContent='Auto-jump: '+(autoJump?'on':'off')}
-try{const st=JSON.parse(localStorage.getItem(SETK)||'{}');if(VD.some(v=>v[0]===st.vd))viewDist=st.vd;if(typeof st.aj==='boolean')autoJump=st.aj}catch(e){}
-$('viewB').onclick=()=>{const i=(VD.findIndex(v=>v[0]===viewDist)+1)%VD.length;viewDist=VD[i][0];showSettings();saveSettings();toast('View distance: '+VD[i][1])};
+function saveSettings(){try{localStorage.setItem(SETK,JSON.stringify({tp:thirdPerson,aj:autoJump}))}catch(e){}}
+function showSettings(){viewDist=5;$('viewB').textContent='Camera: '+(thirdPerson?'Third person':'First person');document.body.classList.toggle('tp',thirdPerson);$('ajB').textContent='Auto-jump: '+(autoJump?'on':'off')}
+try{const st=JSON.parse(localStorage.getItem(SETK)||'{}');if(typeof st.tp==='boolean')thirdPerson=st.tp;if(typeof st.aj==='boolean')autoJump=st.aj}catch(e){}
+$('viewB').onclick=()=>{thirdPerson=!thirdPerson;camDist=.3;showSettings();saveSettings();toast(thirdPerson?'Third person view':'First person view')};
 $('ajB').onclick=()=>{autoJump=!autoJump;showSettings();saveSettings()};showSettings();
 $('helpB').onclick=()=>$('howList').classList.toggle('hide');
 $('newB').onclick=()=>$('confirmNew').classList.remove('hide');$('noNew').onclick=()=>$('confirmNew').classList.add('hide');
