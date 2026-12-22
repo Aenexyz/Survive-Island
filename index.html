@@ -118,6 +118,10 @@ h2,h3,p{margin:0}
 .mk:disabled{background:#cbbf9f;box-shadow:none}
 .gh{background:var(--chip);border-radius:14px;padding:0 16px;min-height:46px;font-weight:800}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px}.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:14px;background:var(--chip);font-weight:800;font-size:16px}.tabs button.on{background:var(--coral);color:#fff;box-shadow:0 3px 0 #b8432b}
+.curplan{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;background:#e4f8d8;border:2px solid #7ccf3f;border-radius:16px;padding:10px;margin-bottom:6px}
+.curplan img{width:52px;height:52px;background:#fff;border-radius:12px}.curplan h3{font-size:17px;line-height:1.1}.curplan p{font-size:13px}
+.pbar{height:8px;background:#fff;border-radius:6px;overflow:hidden;margin-top:4px}.pbar i{display:block;height:100%;background:#5bb53a}
+.cancelp{grid-column:1/-1;min-height:44px;border-radius:14px;background:#ffd9cf;color:#a3341c;font-weight:800}
 .hut{background:#dff3c9;border-radius:14px;padding:8px 12px;font-size:14px;font-weight:600;margin-bottom:6px}
 .rec{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #ead9b0}
 .rec>img{width:58px;height:58px;background:var(--chip);border-radius:14px}
@@ -609,7 +613,7 @@ function addPlan(i,j,d,kind){kind=kind==='house'?'house':'hut';const k=key(i,j);
 const planAt=(x,z)=>{const ci=Math.floor(x/GRID),cj=Math.floor(z/GRID);for(const pl of plans.values())if(pl.cells.some(c=>c[0]===ci&&c[1]===cj))return pl;return null};
 function removePlan(k){const pl=plans.get(k);if(!pl)return;scene.remove(pl.g);plans.delete(k)}
 const planList=()=>[...plans.values()].map(p=>p.i+','+p.j+','+p.d+(p.kind==='house'?',h':''));
-function loadPlans(list){(Array.isArray(list)?list:[]).forEach(e=>{if(typeof e==='string'&&/^-?\d{1,4},-?\d{1,4},[0-3](,h)?$/.test(e)){const a=e.split(',');addPlan(+a[0],+a[1],+a[2],a[3]==='h'?'house':'hut')}})}
+function loadPlans(list){(Array.isArray(list)?list:[]).forEach(e=>{if(!plans.size&&typeof e==='string'&&/^-?\d{1,4},-?\d{1,4},[0-3](,h)?$/.test(e)){const a=e.split(',');addPlan(+a[0],+a[1],+a[2],a[3]==='h'?'house':'hut')}})}
 function partReady(pl,q){if(q.t==='post')return true;if(q.t==='wall')return q.ends.every(e=>posts.has(e));
   if(q.t==='frame')return q.cc.every(c=>posts.has(c));return frames.has(q.ck)}
 function partItem(q){return q.t==='roof'?(count('leafroof')?'leafroof':count('clothroof')?'clothroof':'leafroof'):q.t==='wall'?q.item:q.t}
@@ -692,8 +696,10 @@ const CAT={houseplan:'shelter',swall:'shelter',plan:'shelter',post:'shelter',wal
   campfire:'fire',ring:'fire',canopy:'fire',torch:'fire',crabstick:'food',cmeat:'food',salad:'food',bed:'home',stool:'home',table:'home',flag:'home',garden:'home',castle:'home'};
 function renderBuild(){document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===buildTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('hutTip').classList.toggle('hide',buildTab!=='shelter');
-  $('recs').innerHTML=RECIPES.map(([t,need,o={}],i)=>{if((CAT[t]||'home')!==buildTab)return'';const ok=canCraft(i);
-    return `<div class="rec"><img src="${icons[t]}" alt=""><div><h3>${o.n||ITEMS[t].n}</h3><p>${o.d||ITEMS[t].d}</p><div class="need">${Object.entries(need).map(([k,n])=>`<span class="${count(k)>=n?'':'no'}" title="${ITEMS[k].n}"><img src="${icons[k]}" alt="${ITEMS[k].n}">${Math.min(count(k),n)}/${n}</span>`).join('')}${o.tool?`<span class="${count(o.tool)?'':'no'}" title="Tool, you keep it"><img src="${icons[o.tool]}" alt="${ITEMS[o.tool].n}">tool</span>`:''}</div></div><button class="mk" data-r="${i}" ${ok?'':'disabled'}>${o.tool?'Break':ITEMS[t].kind==='plan'?'Place':'Make'}</button></div>`}).join('');
+  let cur='';if(buildTab==='shelter'&&plans.size){const pl=[...plans.values()][0],pt=pl.kind==='house'?'houseplan':'plan',done=pl.parts.filter(q=>q.has()).length;
+    cur=`<div class="curplan"><img src="${icons[pt]}" alt=""><div><h3>Current plan: ${ITEMS[pt].n}</h3><p>${done} of ${pl.parts.length} parts added. Only one plan at a time.</p><div class="pbar"><i style="width:${Math.round(done/pl.parts.length*100)}%"></i></div></div><button class="cancelp" data-cancel>Cancel plan</button></div>`}
+  $('recs').innerHTML=cur+RECIPES.map(([t,need,o={}],i)=>{if((CAT[t]||'home')!==buildTab)return'';const ok=canCraft(i);
+    return `<div class="rec"><img src="${icons[t]}" alt=""><div><h3>${o.n||ITEMS[t].n}</h3><p>${ITEMS[t].kind==='plan'&&plans.size?'You already have a plan. Finish it or cancel it first.':o.d||ITEMS[t].d}</p><div class="need">${Object.entries(need).map(([k,n])=>`<span class="${count(k)>=n?'':'no'}" title="${ITEMS[k].n}"><img src="${icons[k]}" alt="${ITEMS[k].n}">${Math.min(count(k),n)}/${n}</span>`).join('')}${o.tool?`<span class="${count(o.tool)?'':'no'}" title="Tool, you keep it"><img src="${icons[o.tool]}" alt="${ITEMS[o.tool].n}">tool</span>`:''}</div></div><button class="mk" data-r="${i}" ${ok?'':'disabled'}>${o.tool?'Break':ITEMS[t].kind==='plan'?'Place':'Make'}</button></div>`}).join('');
 }
 function refresh(){$('bagN').textContent=bag.reduce((a,s)=>a+(s?s.c:0),0);if(held&&!count(held))setHeld(null);if(!$('bagP').classList.contains('hide'))renderBag();if(!$('buildP').classList.contains('hide'))renderBuild()}
 function openPanel(id){['bagP','buildP','menuP'].forEach(p=>$(p).classList.toggle('hide',p!==id));if(id==='bagP')renderBag();if(id==='buildP')renderBuild();sfx.open()}
@@ -754,7 +760,7 @@ function applyOp(op,from){
       if(onLand(x,z,.5))addFree(op.t,x,z,fin(op.rot))}
     else if(k==='post'){if(!posts.has(key(ik(op.i),ik(op.j))))addPost(ik(op.i),ik(op.j))}
     else if(k==='frame'){if(!frames.has(key(ik(op.i),ik(op.j))))addFrame(ik(op.i),ik(op.j))}
-    else if(k==='plan'){const d=ik(op.d);if(d>=0&&d<4)addPlan(ik(op.i),ik(op.j),d,it.pk)}
+    else if(k==='plan'){const d=ik(op.d);if(d>=0&&d<4&&!plans.size)addPlan(ik(op.i),ik(op.j),d,it.pk)}
     else if(k==='block'){const bx=ik(op.bx),bz=ik(op.bz);if(Math.abs(bx)<200&&Math.abs(bz)<200)addBlock(bx,bz)}
     else if(k==='wall'){if(typeof op.wk==='string'&&/^[hv]:-?\d{1,4},-?\d{1,4}$/.test(op.wk)&&!walls.has(op.wk))addWall(op.wk,op.t)}
     else if(k==='roof'){if(!roofs.has(key(ik(op.i),ik(op.j))))addRoof(ik(op.i),ik(op.j),op.t)}
@@ -776,7 +782,7 @@ function applyOp(op,from){
   case 'feed':if(wolf&&!wolf.tame){wolf.tame=true;wolf.flee=false;toast('The wolf loves it! Now it\'s a friend and follows you around.');save()}else if(wolf&&!from)toast('Your wolf friend wags its tail!');break;
   case 'sleep':if(isNight){time=.03;day++;slept=true;applyTime();toast('Someone slept in their bed. Good morning! Day '+day);save()}break;
   }}
-function canCraft(i){const[,need,o={}]=RECIPES[i];return Object.entries(need).every(([k,n])=>count(k)>=n)&&(!o.tool||count(o.tool)>0)}
+function canCraft(i){const[t,need,o={}]=RECIPES[i];if(ITEMS[t].kind==='plan'&&plans.size)return false;return Object.entries(need).every(([k,n])=>count(k)>=n)&&(!o.tool||count(o.tool)>0)}
 function craft(i){const[t,need,o={}]=RECIPES[i];if(!canCraft(i))return;
   if(ITEMS[t].kind==='plan'){closePanels();startPlace(t);return}
   const backup=bag.map(s=>s&&{...s});Object.entries(need).forEach(([k,n])=>removeItem(k,n));
@@ -862,7 +868,8 @@ function updatePlace(){const p=placing,k=ITEMS[p.type].kind,px=player.position.x
     if(p.gd!==d){scene.remove(p.ghost);p.ghost=planModel(pk,d);scene.add(p.ghost);p.gd=d;p.ok=null}
     p.ghost.position.set(i*GRID,0,j*GRID);
     const what=big?'house':'hut';
-    if(sh.cells.some(([a,b])=>planAt((a+.5)*GRID,(b+.5)*GRID)))hint='There is already a plan here';else if(sh.cells.some(([a,b])=>roofs.has(key(a,b))))hint='A '+what+' is already here';
+    if(plans.size)hint='You already have a plan. Finish it or cancel it in Build first.';
+    else if(sh.cells.some(([a,b])=>planAt((a+.5)*GRID,(b+.5)*GRID)))hint='There is already a plan here';else if(sh.cells.some(([a,b])=>roofs.has(key(a,b))))hint='A '+what+' is already here';
     else if(sh.cells.some(([a,b])=>sheltered((a+.5)*GRID,(b+.5)*GRID)))hint='A roof is already here';
     else if(!sh.corners.every(([a,b])=>onLand(a*GRID,b*GRID,1.2)))hint='Too close to the water';
     else if(!sh.corners.every(([a,b])=>posts.has(key(a,b))||freeSpot(a*GRID,b*GRID,.3)))hint='A tree or rock is in the way';
@@ -934,7 +941,9 @@ $('det').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!bag[sel])retur
   else if(a==='hold'){if(held===t)setHeld(null);else{setHeld(t);closePanels();toast('Holding '+ITEMS[t].n+(ITEMS[t].kind==='food'?'. Walk up to a friend or the wolf to give it!':''));return}}
   if(!bag[sel])sel=-1;if(!$('bagP').classList.contains('hide'))renderBag()};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){buildTab=b.dataset.tab;renderBuild();sfx.open()}};
-$('recs').onclick=e=>{const b=e.target.closest('[data-r]');if(b)craft(+b.dataset.r)};
+$('recs').onclick=e=>{if(e.target.closest('[data-cancel]'))return cancelPlan();const b=e.target.closest('[data-r]');if(b)craft(+b.dataset.r)};
+function cancelPlan(){const pl=[...plans.values()][0];if(!pl)return;const n=ITEMS[pl.kind==='house'?'houseplan':'plan'].n;
+  edit({k:'take',kind:'plan',i:pl.i,j:pl.j});if(net&&net.role==='guest')removePlan(key(pl.i,pl.j));sfx.pick();toast(n+' cancelled. Parts you already added stay where they are.');save();renderBuild()}
 $('soundB').onclick=()=>{soundOn=!soundOn;$('soundB').textContent='Sound: '+(soundOn?'on':'off')};
 $('charB').onclick=()=>{setKid(gender==='girl'?'boy':'girl');save()};
 $('helpB').onclick=()=>$('howList').classList.toggle('hide');
