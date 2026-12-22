@@ -122,7 +122,7 @@ body.tp #held{display:none}
   <div class="sh"><h2>Menu</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="menu">
     <button id="soundB">Sound: on</button>
-    <button id="viewB">Camera: First person</button>
+    <button id="viewB">Camera: Third person</button>
     <button id="ajB">Auto-jump: on</button>
     <button id="helpB">How to play</button>
     <ul class="how hide" id="howList">
@@ -132,7 +132,7 @@ body.tp #held{display:none}
       <li>Tap a <b>Crafting Table</b> or <b>Furnace</b> to craft at it. Tools and furnaces need one nearby.</li>
       <li>Eat food to fill the drumsticks. When they are full, your hearts heal.</li>
       <li>At night, slimes and grumbles come out in the dark. Torches keep them away. Sleep in a bed to skip the night.</li>
-      <li><b>Camera:</b> Menu → Camera switches between first person and third person (or press V).</li>
+      <li><b>Camera:</b> You play in third person. If a wall or cave is in the way, the camera jumps into first person until it's clear. Menu → Camera (or V) picks first person all the time.</li>
       <li><b>Throw items:</b> press and hold a hotbar slot (or press Q). Anyone who walks over an item picks it up.</li>
     </ul>
     <button id="leaveB" class="hide">Leave online game</button>
@@ -732,15 +732,16 @@ function updatePlayer(dt){if(P.dead)return;
   $('held').classList.toggle('eat',!!P.eat)}
 
 /* ================= camera: first or third person ================= */
-let thirdPerson=false,me3=null,meSwT=0,camDist=3.2;
+let thirdPerson=true,me3=null,meSwT=0,camDist=3.2,tpBlocked=false;
 function myModel(){if(!gender)return null;if(!me3||me3.g!==gender){if(me3)scene.remove(me3.root);const k=makeKid(gender),root=new T.Group();root.add(k.pose);
   const held=new T.Sprite(new T.SpriteMaterial({alphaTest:.3}));held.scale.setScalar(.32);held.position.set(0,-.55,.12);k.L.ar.add(held);scene.add(root);me3={root,pose:k.pose,L:k.L,g:gender,held,hid:-1}}return me3}
 function placeCamera(dt,moving){const ex=P.x,ey=P.y+1.58+(!thirdPerson&&P.ground?Math.abs(Math.sin(walkPh))*.05:0),ez=P.z;camera.rotation.set(P.pitch,P.yaw,0);
-  const m=myModel();if(m)m.root.visible=thirdPerson&&!P.dead;
-  if(!thirdPerson||!m){camera.position.set(ex,ey,ez);return}
-  const cp=Math.cos(P.pitch),fx=-Math.sin(P.yaw)*cp,fy=Math.sin(P.pitch),fz=-Math.cos(P.yaw)*cp;let d=.3;
-  for(;d<3.8;d+=.1){const x=ex-fx*d,y=ey+.45-fy*d,z=ez-fz*d;if(BL[getB(Math.floor(x),Math.floor(y),Math.floor(z))].solid)break}
-  d=Math.max(.3,d-.3);camDist=d<camDist?d:camDist+(d-camDist)*Math.min(1,dt*6);camera.position.set(ex-fx*camDist,ey+.45-fy*camDist,ez-fz*camDist);
+  const m=myModel();let d=0,fx=0,fy=0,fz=0;
+  if(thirdPerson&&m){const cp=Math.cos(P.pitch);fx=-Math.sin(P.yaw)*cp;fy=Math.sin(P.pitch);fz=-Math.cos(P.yaw)*cp;d=.3;
+    for(;d<3.8;d+=.1){const x=ex-fx*d,y=ey+.45-fy*d,z=ez-fz*d;if(BL[getB(Math.floor(x),Math.floor(y),Math.floor(z))].solid)break}
+    d=Math.max(.3,d-.3);if(tpBlocked?d>2:d<1.5){tpBlocked=!tpBlocked;if(!tpBlocked)camDist=d}}
+  const tp=thirdPerson&&!!m&&!tpBlocked;if(m)m.root.visible=tp&&!P.dead;document.body.classList.toggle('tp',tp);
+  if(!tp){camera.position.set(ex,ey,ez);return}camDist=d<camDist?d:camDist+(d-camDist)*Math.min(1,dt*6);camera.position.set(ex-fx*camDist,ey+.45-fy*camDist,ez-fz*camDist);
   m.root.position.set(P.x,P.y,P.z);m.root.rotation.y=P.yaw+PI;const s=moving&&P.ground?Math.sin(walkPh)*.6:0;
   m.L.ll.rotation.x=s;m.L.lr.rotation.x=-s;m.L.al.rotation.x=-s;m.L.ar.rotation.x=s;
   if(P.eat)m.L.ar.rotation.x=-1.6+Math.sin(elapsed*18)*.25;if(meSwT>0){meSwT-=dt;m.L.ar.rotation.x=-2.2*Math.sin((1-Math.max(0,meSwT)/.3)*PI)}
@@ -837,9 +838,9 @@ $('bagB').onclick=()=>openPanel('invP');$('craftB').onclick=()=>openPanel('craft
 $('respawnB').onclick=respawn;
 $('soundB').onclick=()=>{soundOn=!soundOn;$('soundB').textContent='Sound: '+(soundOn?'on':'off')};
 const VD=[[3,'Near'],[5,'Normal'],[10,'Far']],SETK='island-blocks-settings';
-function saveSettings(){try{localStorage.setItem(SETK,JSON.stringify({tp:thirdPerson,aj:autoJump}))}catch(e){}}
-function showSettings(){viewDist=5;$('viewB').textContent='Camera: '+(thirdPerson?'Third person':'First person');document.body.classList.toggle('tp',thirdPerson);$('ajB').textContent='Auto-jump: '+(autoJump?'on':'off')}
-try{const st=JSON.parse(localStorage.getItem(SETK)||'{}');if(typeof st.tp==='boolean')thirdPerson=st.tp;if(typeof st.aj==='boolean')autoJump=st.aj}catch(e){}
+function saveSettings(){try{localStorage.setItem(SETK,JSON.stringify({tp2:thirdPerson,aj:autoJump}))}catch(e){}}
+function showSettings(){viewDist=5;$('viewB').textContent='Camera: '+(thirdPerson?'Third person':'First person');$('ajB').textContent='Auto-jump: '+(autoJump?'on':'off')}
+try{const st=JSON.parse(localStorage.getItem(SETK)||'{}');if(typeof st.tp2==='boolean')thirdPerson=st.tp2;if(typeof st.aj==='boolean')autoJump=st.aj}catch(e){}
 $('viewB').onclick=()=>{thirdPerson=!thirdPerson;camDist=.3;showSettings();saveSettings();toast(thirdPerson?'Third person view':'First person view')};
 $('ajB').onclick=()=>{autoJump=!autoJump;showSettings();saveSettings()};showSettings();
 $('helpB').onclick=()=>$('howList').classList.toggle('hide');
