@@ -521,7 +521,7 @@ const sfx={dig:()=>noise(.08,700,.4),brk:()=>noise(.18,500,.6),place:()=>{noise(
 function makeKid(gender){const pose=new T.Group(),L={},girl=gender==='girl',M=(g,c)=>new T.Mesh(g,new T.MeshLambertMaterial({color:c})),Bx=(x,y,z)=>new T.BoxGeometry(x,y,z),P=(o,x,y,z)=>{o.position.set(x,y,z);return o};
   const skin='#f1c08f',shirt=girl?'#ff6fae':'#ff7a45',hair=girl?'#6b3a1c':'#4a2b16';
   pose.add(P(M(Bx(.5,.55,.3),shirt),0,.9,0));if(girl)pose.add(P(M(new T.CylinderGeometry(.24,.36,.34,8),'#7b4fd6'),0,.62,0));
-  pose.add(P(M(Bx(.42,.42,.42),skin),0,1.42,0));pose.add(P(M(Bx(.44,.12,.44),hair),0,1.58,-.01));
+  pose.add(P(M(Bx(.42,.42,.42),skin),0,1.42,0));pose.add(P(M(Bx(.46,.14,.46),hair),0,1.6,0));pose.add(P(M(Bx(.46,.3,.1),hair),0,1.47,-.19));pose.add(P(M(Bx(.46,.07,.06),hair),0,1.53,.2));for(const s of[-1,1])pose.add(P(M(Bx(.06,.2,.4),hair),s*.22,1.48,-.02));
   if(girl){pose.add(P(M(Bx(.44,.44,.1),hair),0,1.36,-.2));for(const s of[-1,1])pose.add(P(M(new T.SphereGeometry(.12,6,5),hair),s*.28,1.27,-.08))}
   for(const s of[-1,1])pose.add(P(M(Bx(.07,.09,.02),'#2b1d0e'),s*.1,1.45,.215));pose.add(P(M(Bx(.15,.035,.02),'#b5523b'),0,1.33,.215));
   const leg=x=>{const g=new T.Group();g.add(P(M(Bx(.19,.5,.21),girl?skin:'#2f6fb3'),0,-.25,0));g.add(P(M(Bx(.2,.1,.27),girl?'#ff6fae':'#e2553a'),0,-.56,.03));g.position.set(x,.63,0);pose.add(g);return g};
@@ -625,8 +625,8 @@ function hitMob(m,dmg,fromX,fromZ,byMe){const dx=m.x-fromX,dz=m.z-fromZ,l=Math.h
 /* ================= player actions ================= */
 let target=null,mining=false,mineT=0,mineKey='',atkCd=0,useCd=0;
 const dirV=new T.Vector3(),eyeV=new T.Vector3();
-function aim(){camera.getWorldDirection(dirV);eyeV.set(P.x,P.y+1.58,P.z);const hit=raycast(eyeV,dirV,5.5);let mob=null,mt=1e9;
-  for(const m of mobs.values()){const hw=m.w/2+.1;const t=rayBox(eyeV,dirV,m.x-hw,m.y,m.z-hw,m.x+hw,m.y+m.h,m.z+hw);if(t!==null&&t<3.6&&t<mt){mt=t;mob=m}}
+function aim(){camera.getWorldDirection(dirV);eyeV.copy(camera.position);const back=curTP?camDist:0;const hit=raycast(eyeV,dirV,5.5+back);let mob=null,mt=1e9;
+  for(const m of mobs.values()){const hw=m.w/2+.1;const t=rayBox(eyeV,dirV,m.x-hw,m.y,m.z-hw,m.x+hw,m.y+m.h,m.z+hw);if(t!==null&&t<3.6+back&&t>back*.6&&t<mt){mt=t;mob=m}}
   if(mob&&(!hit||mt<hit.t))return{mob,t:mt};return hit}
 function rayBox(o,d,x0,y0,z0,x1,y1,z1){let tmin=0,tmax=1e9;for(const[a,lo,hi]of[['x',x0,x1],['y',y0,y1],['z',z0,z1]]){if(Math.abs(d[a])<1e-9){if(o[a]<lo||o[a]>hi)return null;continue}
   let t1=(lo-o[a])/d[a],t2=(hi-o[a])/d[a];if(t1>t2){const q=t1;t1=t2;t2=q}tmin=Math.max(tmin,t1);tmax=Math.min(tmax,t2);if(tmin>tmax)return null}return tmin}
@@ -732,7 +732,7 @@ function updatePlayer(dt){if(P.dead)return;
   $('held').classList.toggle('eat',!!P.eat)}
 
 /* ================= camera: first or third person ================= */
-let thirdPerson=true,me3=null,meSwT=0,camDist=3.2,tpBlocked=false;
+let curTP=false,thirdPerson=true,me3=null,meSwT=0,camDist=3.2,tpBlocked=false;
 function myModel(){if(!gender)return null;if(!me3||me3.g!==gender){if(me3)scene.remove(me3.root);const k=makeKid(gender),root=new T.Group();root.add(k.pose);
   const held=new T.Sprite(new T.SpriteMaterial({alphaTest:.3}));held.scale.setScalar(.32);held.position.set(0,-.55,.12);k.L.ar.add(held);scene.add(root);me3={root,pose:k.pose,L:k.L,g:gender,held,hid:-1}}return me3}
 function placeCamera(dt,moving){const ex=P.x,ey=P.y+1.58+(!thirdPerson&&P.ground?Math.abs(Math.sin(walkPh))*.05:0),ez=P.z;camera.rotation.set(P.pitch,P.yaw,0);
@@ -740,7 +740,7 @@ function placeCamera(dt,moving){const ex=P.x,ey=P.y+1.58+(!thirdPerson&&P.ground
   if(thirdPerson&&m){const cp=Math.cos(P.pitch);fx=-Math.sin(P.yaw)*cp;fy=Math.sin(P.pitch);fz=-Math.cos(P.yaw)*cp;d=.3;
     for(;d<3.8;d+=.1){const x=ex-fx*d,y=ey+.45-fy*d,z=ez-fz*d;if(BL[getB(Math.floor(x),Math.floor(y),Math.floor(z))].solid)break}
     d=Math.max(.3,d-.3);if(tpBlocked?d>2:d<1.5){tpBlocked=!tpBlocked;if(!tpBlocked)camDist=d}}
-  const tp=thirdPerson&&!!m&&!tpBlocked;if(m)m.root.visible=tp&&!P.dead;document.body.classList.toggle('tp',tp);
+  const tp=thirdPerson&&!!m&&!tpBlocked;curTP=tp;if(m)m.root.visible=tp&&!P.dead;document.body.classList.toggle('tp',tp);
   if(!tp){camera.position.set(ex,ey,ez);return}camDist=d<camDist?d:camDist+(d-camDist)*Math.min(1,dt*6);camera.position.set(ex-fx*camDist,ey+.45-fy*camDist,ez-fz*camDist);
   m.root.position.set(P.x,P.y,P.z);m.root.rotation.y=P.yaw+PI;const s=moving&&P.ground?Math.sin(walkPh)*.6:0;
   m.L.ll.rotation.x=s;m.L.lr.rotation.x=-s;m.L.al.rotation.x=-s;m.L.ar.rotation.x=s;
