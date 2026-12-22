@@ -814,7 +814,7 @@ const SUPA={url:'https://kqtovogifwfzihajuhkm.supabase.co',key:'sb_publishable_N
 function loadSupa(){return new Promise((res,rej)=>{if(window.supabase&&window.supabase.createClient)return res(window.supabase);const sc=document.createElement('script');sc.src=SUPA.lib;sc.onload=()=>window.supabase?res(window.supabase):rej(new Error('no lib'));sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)})}
 function supaRoom(lib){const sb=lib.createClient(SUPA.url,SUPA.key,{realtime:{params:{eventsPerSecond:10}}}),me=Math.random().toString(36).slice(2,12);
   function chan(name,mode){return new Promise((resolve,reject)=>{
-    const ch=sb.channel('island-survival:'+name,{config:{presence:{key:me},broadcast:{self:false}}});
+    const ch=sb.channel('island-blocks:'+name,{config:{presence:{key:me},broadcast:{self:false}}});
     let mine={},members=new Set(),hs=[],snap=Object.freeze([]),last=0,tmr=0,hb=0,tracked=null,trackT=-1e9,trackTmr=0,done=false,lastStr='',beat=0;const data=new Map(),seen=new Map();
     const peerOf=(k,pr,isMe)=>({peer:k,by:null,isMe,sameTab:isMe,kind:'viewer',guest:false,presence:pr,updatedAt:Date.now()});
     const rebuild=()=>{const a=[peerOf(me,Object.freeze({...mine}),true)];for(const k of members)if(k!==me)a.push(peerOf(k,data.get(k)||Object.freeze({}),false));snap=Object.freeze(a)};
