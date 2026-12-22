@@ -431,7 +431,7 @@ function quad(A,x,y,z,F,tile,ao,dropTop){grow(A);const v0=A.nv,L=lightRaw(x+F.n[
   if(a[0]+a[2]>=a[1]+a[3])tri6(A,v0,v0+1,v0+2,v0,v0+2,v0+3);else tri6(A,v0+1,v0+2,v0+3,v0+1,v0+3,v0)}
 function cross(A,x,y,z,tile){const L=lightRaw(x,y,z),sk=(L&15)/15,bl=Math.max((L>>4)/15,.9);const u0=(tile%AT)/AT+E,u1=(tile%AT+1)/AT-E,v1=1-Math.floor(tile/AT)/AT-E,v0=1-(Math.floor(tile/AT)+1)/AT+E;
   for(const[ax,az,bx,bz]of[[.15,.15,.85,.85],[.85,.15,.15,.85]])for(const flip of[0,1]){grow(A);const b=A.nv;
-    const pts=[[ax,0,az],[bx,0,bz],[bx,1,bz],[ax,1,az]];if(flip)pts.reverse();const uvs=flip?[[u0,v1],[u1,v1],[u1,v0],[u0,v0]].reverse():[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+    const pts=[[ax,0,az],[bx,0,bz],[bx,1,bz],[ax,1,az]];if(flip)pts.reverse();const uvs=flip?[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].reverse():[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
     pts.forEach((p,k)=>vtx(A,x+p[0],y+p[1],z+p[2],uvs[k][0],uvs[k][1],sk,bl,1));tri6(A,b,b+1,b+2,b,b+2,b+3)}}
 const vs=`attribute vec3 lt;varying vec2 vUv;varying vec3 vL;varying float vD;void main(){vUv=uv;vL=lt;vec4 mv=modelViewMatrix*vec4(position,1.);vD=length(mv.xyz);gl_Position=projectionMatrix*mv;}`;
 const fs=`uniform sampler2D map;uniform float uDay,uAlpha,fogN,fogF;uniform vec3 fogC;varying vec2 vUv;varying vec3 vL;varying float vD;
@@ -748,6 +748,35 @@ function placeCamera(dt,moving){const ex=P.x,ey=P.y+1.58+(!thirdPerson&&P.ground
   const it=inv[sel]?inv[sel].id:0;if(it!==m.hid){m.hid=it;m.held.visible=!!it;if(it)m.held.material.map=iconTexture(it),m.held.material.needsUpdate=true}
   const L=.3+.7*lightAt(P.x,P.y+1,P.z,dayF);m.pose.traverse(o=>{if(o.isMesh){o.material.userData.c=o.material.userData.c||o.material.color.clone();o.material.color.copy(o.material.userData.c).multiplyScalar(L)}});m.held.material.color.setScalar(L)}
 
+/* ================= fire: flickering torches + burning pixels ================= */
+const FN=600,fPos=new Float32Array(FN*3).fill(-999),fCol=new Float32Array(FN*3),fV=new Float32Array(FN*3),fLife=new Float32Array(FN),fMax=new Float32Array(FN);
+const fGeo=new T.BufferGeometry();fGeo.setAttribute('position',new T.BufferAttribute(fPos,3));fGeo.setAttribute('color',new T.BufferAttribute(fCol,3));
+const firePts=new T.Points(fGeo,new T.PointsMaterial({size:.075,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));firePts.frustumCulled=false;scene.add(firePts);
+let fireSrc=[],fireScan=0,flickT=0,fNext=0;
+function emitFire(x,y,z,spread,up){for(let k=0;k<FN;k++){const i=(fNext+k)%FN;if(fLife[i]<=0){fNext=i+1;
+  fPos[i*3]=x+(Math.random()-.5)*spread;fPos[i*3+1]=y+Math.random()*.06;fPos[i*3+2]=z+(Math.random()-.5)*spread;
+  fV[i*3]=(Math.random()-.5)*.25;fV[i*3+1]=up*(.6+Math.random()*.6);fV[i*3+2]=(Math.random()-.5)*.25;fMax[i]=fLife[i]=.35+Math.random()*.45;return}}}
+function flickerTorchTile(){const im=ax.getImageData((TORCH_TILE%AT)*TS,Math.floor(TORCH_TILE/AT)*TS,TS,TS),d=im.data;
+  for(let y=0;y<6;y++)for(let x=5;x<11;x++){const o=(y*TS+x)*4,core=x>=7&&x<=8;let on;
+    if(y<2)on=Math.random()<(core?.45:.08);else if(y<4)on=core||((x===6||x===9)&&Math.random()<.85)||Math.random()<.15;else on=x>=6&&x<=9;
+    const hot=Math.random();const c=!on?[0,0,0,0]:y>=4?(hot<.7?[255,140,30,255]:[255,90,20,255]):y>=2?(core?[255,236,120,255]:[255,170,40,255]):(hot<.5?[255,250,190,255]:[255,200,60,255]);
+    d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=c[3]}
+  ax.putImageData(im,(TORCH_TILE%AT)*TS,Math.floor(TORCH_TILE/AT)*TS);atlasTex.needsUpdate=true}
+const TORCH_TILE=BL[TORCH].tex[1];
+function updateFire(dt){flickT-=dt;if(flickT<=0){flickT=.11;flickerTorchTile()}
+  fireScan-=dt;if(fireScan<=0){fireScan=.7;fireSrc=[];const px=Math.floor(P.x),py=Math.floor(P.y),pz=Math.floor(P.z);
+    for(let y=Math.max(0,py-10);y<Math.min(H,py+12);y++)for(let z=pz-16;z<=pz+16;z++)for(let x=px-16;x<=px+16;x++){const b=getB(x,y,z);if((b===TORCH||b===FURNACE)&&fireSrc.length<80)fireSrc.push([x,y,z,b])}}
+  for(const[x,y,z,b]of fireSrc){if(b===TORCH){if(Math.random()<dt*14)emitFire(x+.5,y+.68,z+.5,.12,1)}
+    else if(Math.random()<dt*6)emitFire(x+.5,y+1.02,z+.5,.5,.8)}
+  for(let i=0;i<FN;i++){if(fLife[i]<=0)continue;fLife[i]-=dt;const j=i*3;
+    if(fLife[i]<=0){fPos[j+1]=-999;continue}
+    fV[j]+=(Math.random()-.5)*dt*1.6;fV[j+2]+=(Math.random()-.5)*dt*1.6;fPos[j]+=fV[j]*dt;fPos[j+1]+=fV[j+1]*dt;fPos[j+2]+=fV[j+2]*dt;
+    const t=1-fLife[i]/fMax[i],flick=.85+Math.random()*.3;
+    // white-yellow -> orange -> red -> fade out
+    const r=t<.6?1:1-(t-.6)/.4,g=t<.25?.95-t*.8:t<.6?.75-(t-.25)*1.6:.19*(1-(t-.6)/.4),bl=t<.15?.6-t*4:0;
+    fCol[j]=r*flick;fCol[j+1]=Math.max(0,g)*flick;fCol[j+2]=Math.max(0,bl)}
+  fGeo.attributes.position.needsUpdate=true;fGeo.attributes.color.needsUpdate=true}
+
 /* ================= items on the ground ================= */
 const ground=new Map(),myTag=Math.random().toString(36).slice(2,6),iconTex={};let dropSeq=0;
 function iconTexture(id){if(!iconTex[id]){const img=new Image(),t=new T.Texture(img);img.onload=()=>t.needsUpdate=true;img.src=icons[id];t.magFilter=T.NearestFilter;t.minFilter=T.NearestFilter;t.generateMipmaps=false;iconTex[id]=t}return iconTex[id]}
@@ -1019,6 +1048,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   if(!net||net.role!=='guest'){if(playing)updateMobs(dt)}
   if(net){updateRemotes(dt);netTick(dt)}
   updateGround(dt);
+  updateFire(dt);
   drawMobs(dt);updateSky(dt);updateChunks();
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t-=dt;if(!q.float)q.vy-=14*dt;q.m.position.x+=q.vx*dt;q.m.position.y+=q.vy*dt;q.m.position.z+=q.vz*dt;if(q.float)q.m.scale.multiplyScalar(1+dt);if(q.t<=0){scene.remove(q.m);parts.splice(i,1)}}
   hurtV=Math.max(0,hurtV-dt*1.6);$('hurt').style.opacity=hurtV.toFixed(2);
