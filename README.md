@@ -30,7 +30,7 @@ Open `index.html`, or turn on GitHub Pages (Settings → Pages → deploy from `
 
 - **Health and hunger:** 10 hearts and 10 drumsticks. Hunger drops as you move; when it is nearly full your hearts heal. Running out of food hurts, but hunger alone won't knock you out.
 - **Damage:** mobs, long falls and running out of air under water. When your hearts run out you faint and wake up at your bed (or the clearing) and **keep everything in your bag**.
-- **Day and night:** a 10-minute day. At night, cartoon **Night Slimes** and **Grumbles** come out in the dark, on the surface and in caves. Torches stop them from appearing nearby, and they poof in the morning sun. Sleep in a bed at night to skip to morning and set your spawn.
+- **Day and night:** a 10-minute day. At night, cartoon **Night Slimes** and **bears** come out in the dark, on the surface and in caves. Torches stop them from appearing nearby, and they poof in the morning sun. Sleep in a bed at night to skip to morning and set your spawn.
 - **Animals:** pigs, sheep and chickens wander the grass. They give pork, wool, mutton, chicken and feathers.
 
 ## Crafting
